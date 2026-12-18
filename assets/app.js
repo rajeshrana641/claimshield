@@ -108,21 +108,21 @@
   /* ---------- the rules ---------- */
   function evaluate(c) {
     var pts = [], todo = [], gather = [], score = 0, notes = [];
-    var good = function (t, k, w) { pts.push({ ok: true, t: t, s: k }); score += (w || 2); };
+    var good = function (t, k, w, l) { pts.push({ ok: true, t: t, s: k, l: l }); score += (w || 2); };
     var bad = function (t, k, w) { pts.push({ ok: false, t: t, s: k }); score -= (w || 2); };
     var info = function (t, k) { pts.push({ ok: null, t: t, s: k }); };
     var m = c.months;
 
     switch (c.reason) {
       case "ped":
-        if (m !== null && m >= 60) good("You have " + m + " months of continuous cover. After 60 continuous months (porting counts), IRDAI rules say the insurer can't contest the policy or claim for non-disclosure – only for proven fraud or a permanent exclusion written in the policy.", "moratorium", 5);
+        if (m !== null && m >= 60) good("You have " + m + " months of continuous cover. After 60 continuous months (porting counts), IRDAI rules say the insurer can't contest the policy or claim for non-disclosure – only for proven fraud or a permanent exclusion written in the policy.", "moratorium", 5, "The insured has had " + m + " months of continuous cover. Under IRDAI's moratorium rule, after 60 continuous months the policy and claims cannot be contested on grounds of non-disclosure or misrepresentation, except for established fraud or a permanent exclusion specified in the policy. No fraud has been alleged or shown.");
         else if (m !== null) info("You have " + m + " months of continuous cover. The 60-month protection against non-disclosure arguments doesn't apply yet.", "moratorium");
         if (c.pedDisclosed === "yes") {
-          if (m !== null && m >= (c.pedMonths || 36)) good("You declared the condition and have served the PED waiting period (" + (c.pedMonths || 36) + " months in your policy). IRDAI caps this waiting period at 36 months.", "irdaiFaq", 4);
-          else good("You declared the condition when buying, so the insurer can't call it non-disclosure. The question is only whether the PED waiting period (max 36 months) is over.", "irdaiFaq", 2);
+          if (m !== null && m >= (c.pedMonths || 36)) good("You declared the condition and have served the PED waiting period (" + (c.pedMonths || 36) + " months in your policy). IRDAI caps this waiting period at 36 months.", "irdaiFaq", 4, "The condition was declared in the proposal, and the pre-existing disease waiting period of " + (c.pedMonths || 36) + " months had been completed (" + m + " months of continuous cover) on the date of admission.");
+          else good("You declared the condition when buying, so the insurer can't call it non-disclosure. The question is only whether the PED waiting period (max 36 months) is over.", "irdaiFaq", 2, "The condition was declared in the proposal form, so non-disclosure does not arise.");
         } else if (c.pedDisclosed === "no") {
-          if (c.pedWhen === "before36") good("The condition was diagnosed or treated more than 36 months before the policy started. Under IRDAI's definition, that is not a pre-existing disease.", "irdaiFaq", 3);
-          else if (c.pedWhen === "never") good("The condition was never diagnosed or treated before the policy began. A disease you didn't know about can't be 'non-disclosed' – ask the insurer for the evidence it relied on.", "lokSabhaRejection", 3);
+          if (c.pedWhen === "before36") good("The condition was diagnosed or treated more than 36 months before the policy started. Under IRDAI's definition, that is not a pre-existing disease.", "irdaiFaq", 3, "The condition was diagnosed/treated more than 36 months before the policy commenced, so it does not meet IRDAI's definition of a pre-existing disease.");
+          else if (c.pedWhen === "never") good("The condition was never diagnosed or treated before the policy began. A disease you didn't know about can't be 'non-disclosed' – ask the insurer for the evidence it relied on.", "lokSabhaRejection", 3, "The condition was neither diagnosed nor treated before the policy commenced, so there was nothing to disclose. Please share the evidence relied on for treating it as pre-existing.");
           else if (m === null || m < 60) bad("You didn't declare a condition that was diagnosed within 36 months before the policy started. Inside the first 60 months, insurers can lawfully reject for this, so this is the hardest kind of case.", "moratorium", 3);
         }
         gather.push("Old prescriptions or reports showing when the condition was first diagnosed (or a doctor's letter saying it was not known before)");
@@ -131,38 +131,38 @@
 
       case "waiting":
         var need = c.waitMonths || null;
-        if (need && need > 36) good("Your policy states a " + need + "-month waiting period. IRDAI caps specific-disease and PED waiting periods at 36 months (for existing policies, from renewal after April 2024).", "irdaiFaq", 3);
-        if (m !== null && need && m >= Math.min(need, 36)) good("You had " + m + " months of continuous cover at admission, which covers the waiting period.", "irdaiFaq", 4);
+        if (need && need > 36) good("Your policy states a " + need + "-month waiting period. IRDAI caps specific-disease and PED waiting periods at 36 months (for existing policies, from renewal after April 2024).", "irdaiFaq", 3, "The waiting period applied (" + need + " months) exceeds the 36-month maximum permitted by IRDAI.");
+        if (m !== null && need && m >= Math.min(need, 36)) good("You had " + m + " months of continuous cover at admission, which covers the waiting period.", "irdaiFaq", 4, "On the date of admission the insured had " + m + " months of continuous cover, which covers the applicable waiting period.");
         else if (m !== null && need) bad("You had " + m + " months of cover, less than the " + Math.min(need, 36) + "-month waiting period. Unless earlier cover counts, the rejection may be valid.", "irdaiFaq", 3);
-        if (c.ported === "yes") good("You ported or migrated from an earlier policy. The new insurer must credit the waiting period you already served, as long as there was no break.", "portability", 3);
+        if (c.ported === "yes") good("You ported or migrated from an earlier policy. The new insurer must credit the waiting period you already served, as long as there was no break.", "portability", 3, "The policy was ported/migrated without a break. Under IRDAI portability rules, credit for the waiting period already served must be given.");
         gather.push("Policy schedules for every year of continuous cover, including the old insurer's if you ported");
         break;
 
       case "necessity":
-        if (c.doctorAdvised === "yes") good("Your treating doctor advised admission. Ask the insurer which policy clause lets it overrule the treating doctor, and get a doctor's letter explaining why admission was needed.", "lokSabhaRejection", 2);
+        if (c.doctorAdvised === "yes") good("Your treating doctor advised admission. Ask the insurer which policy clause lets it overrule the treating doctor, and get a doctor's letter explaining why admission was needed.", "lokSabhaRejection", 2, "Admission was advised by the treating doctor (certificate enclosed). Please state the policy clause under which the treating doctor's advice has been overruled and the name and qualification of the doctor who reviewed the claim.");
         else bad("Without a doctor's written advice to admit, 'not medically necessary' rejections are hard to beat. Ask the hospital doctor for a letter now.", null, 1);
-        if (c.dayCare === "yes") good("It was a day-care procedure. Day-care treatments are covered even without a 24-hour stay if your policy's day-care list includes them – check the list.", null, 1);
+        if (c.dayCare === "yes") good("It was a day-care procedure. Day-care treatments are covered even without a 24-hour stay if your policy's day-care list includes them – check the list.", null, 1, "The treatment is a day-care procedure, which is payable without 24 hours' hospitalisation under the policy's day-care cover.");
         info("These cases turn on medical records, so outcomes vary. The Ombudsman hears both sides and is free.", "ombudsman");
         gather.push("Treating doctor's letter: why admission was needed and why it couldn't be done as OPD");
         gather.push("Discharge summary, investigation reports and indoor case papers");
         break;
 
       case "documents":
-        good("IRDAI's 2024 master circulars say no claim shall be rejected for 'want of documents' – the insurer should ask only for documents directly related to the claim, not reject.", "noDocsRejection", 4);
+        good("IRDAI's 2024 master circulars say no claim shall be rejected for 'want of documents' – the insurer should ask only for documents directly related to the claim, not reject.", "noDocsRejection", 4, "Under IRDAI's 2024 master circulars, no claim shall be rejected for want of documents.");
         info("The same rule as reported when the circular came out.", "noDocs2");
-        if (c.docsNow === "yes") good("You have the documents now – send them with your complaint and ask for the claim to be reopened.", null, 1);
+        if (c.docsNow === "yes") good("You have the documents now – send them with your complaint and ask for the claim to be reopened.", null, 1, "The documents requested are enclosed. Please reopen and settle the claim.");
         gather.push("The documents the insurer says are missing, plus proof of when you sent earlier documents (email or courier receipt)");
         break;
 
       case "late":
         info("IRDAI has told insurers that a time limit for informing them should not stop genuine claims when the delay was unavoidable – and the insurer should check whether the claim would have been rejected even if reported on time.", "lateIrdai");
-        if (c.lateReason === "yes") good("You had a genuine reason for the delay. The Supreme Court has held that a claim can't be rejected for delay if the delay is satisfactorily explained – explain it with dates in your complaint.", "lateSC", 4);
+        if (c.lateReason === "yes") good("You had a genuine reason for the delay. The Supreme Court has held that a claim can't be rejected for delay if the delay is satisfactorily explained – explain it with dates in your complaint.", "lateSC", 4, "The delay in intimation was due to the medical emergency and is explained above. IRDAI has directed that genuine claims should not be rejected for delay due to unavoidable circumstances, and the Supreme Court has held that a claim cannot be rejected for delay where the delay is satisfactorily explained. The delay did not affect any fact relevant to the claim.");
         else if (c.lateReason === "no") bad("Without a reason for the delay, a late-intimation rejection is harder to fight. Argue that the delay didn't change the facts of the claim.", "lateIrdai", 1);
         gather.push("Proof of the admission and emergency dates, and when you first informed the insurer or TPA");
         break;
 
       case "roomrent":
-        if (c.deductOnExcluded === "yes") good("Proportionate deduction was applied to medicines, consumables, implants, diagnostics or ICU charges. IRDAI doesn't allow that – those items must be paid in full (subject to other policy terms).", "proportionate", 5);
+        if (c.deductOnExcluded === "yes") good("Proportionate deduction was applied to medicines, consumables, implants, diagnostics or ICU charges. IRDAI doesn't allow that – those items must be paid in full (subject to other policy terms).", "proportionate", 5, "Proportionate deduction has been applied to pharmacy, consumables, implants, diagnostics and/or ICU charges. Under IRDAI's rules these are not 'associated medical expenses' and cannot be proportionately deducted. Please refund this amount.");
         else if (c.deductOnExcluded === "notsure") info("Ask the insurer for the item-wise deduction sheet. If medicines, consumables, implants, diagnostics or ICU charges were cut in proportion, that part is wrong.", "proportionate2");
         else info("If the deduction touched only room-linked charges (doctor fees, nursing etc.) and you chose a costlier room, the deduction itself is allowed.", "proportionate");
         if (c.eligibleRent && c.actualRent && c.actualRent > c.eligibleRent) info("Your eligible room rent is " + rupees(c.eligibleRent) + " a day against " + rupees(c.actualRent) + " actual, so room-linked charges can be paid at most at " + Math.round(c.eligibleRent / c.actualRent * 100) + "%. Everything outside 'associated medical expenses' should be paid without that cut.", "proportionate");
@@ -170,7 +170,7 @@
         break;
 
       case "consumables":
-        if (c.consumablesCover === "yes") good("Your policy (or an add-on) covers consumables, so these deductions shouldn't be there. Quote the add-on name in your complaint.", null, 4);
+        if (c.consumablesCover === "yes") good("Your policy (or an add-on) covers consumables, so these deductions shouldn't be there. Quote the add-on name in your complaint.", null, 4, "The policy includes cover for consumables / non-payable items, so these deductions are not permitted under the policy terms.");
         else if (c.consumablesCover === "no") bad("Without a consumables cover, items on IRDAI's standard non-payable list (gloves, masks, admission kits etc.) can be deducted. Check each item: medicines and implants are not 'consumables'.", null, 2);
         else info("Check your policy schedule for a 'consumables' or 'non-payable items' cover. If you have one, these deductions are wrong.", null);
         gather.push("Item-wise deduction list and your policy schedule (to see if a consumables add-on is listed)");
@@ -179,19 +179,19 @@
       case "cashless":
         info("A cashless denial is not a claim rejection. You can pay the hospital and file a reimbursement claim on the same policy.", "cashless");
         info("IRDAI requires a cashless decision within 1 hour of the request and final discharge approval within 3 hours; extra hospital charges from delays beyond that are the insurer's cost.", "cashless");
-        if (c.paidSelf === "yes") good("You paid yourself, so file (or follow up) the reimbursement claim within the time your policy allows, and ask for the denial reason in writing.", null, 2);
+        if (c.paidSelf === "yes") good("You paid yourself, so file (or follow up) the reimbursement claim within the time your policy allows, and ask for the denial reason in writing.", null, 2, "Cashless authorisation was denied and the hospital bill was paid by us. Please process the reimbursement claim and state the reason for the cashless denial in writing.");
         gather.push("Cashless denial message/letter, final bill, payment receipts, discharge summary, all reports");
         break;
 
       case "delay":
-        if (c.daysSinceDocs !== null && c.daysSinceDocs > 30) good("It's been " + c.daysSinceDocs + " days since you gave the last document. Insurers must decide within 30 days, and owe interest at bank rate + 2% for any delay.", "rajyaSabhaInterest", 4);
+        if (c.daysSinceDocs !== null && c.daysSinceDocs > 30) good("It's been " + c.daysSinceDocs + " days since you gave the last document. Insurers must decide within 30 days, and owe interest at bank rate + 2% for any delay.", "rajyaSabhaInterest", 4, "The last document was submitted " + c.daysSinceDocs + " days ago. IRDAI requires a decision within 30 days of the last document and interest at bank rate + 2% for any delay.");
         else if (c.daysSinceDocs !== null) info("It's been " + c.daysSinceDocs + " days since the last document. The insurer has up to 30 days; after that interest at bank rate + 2% starts.", "thirtyDays");
         else info("Insurers must decide within 30 days of the last document, and pay interest at bank rate + 2% for delays. Enter the date you sent the last document to see where you stand.", "rajyaSabhaInterest");
         gather.push("Proof of the date you submitted the last document (email, courier receipt, TPA acknowledgement)");
         break;
 
       case "fraud":
-        if (m !== null && m >= 60) good("After 60 continuous months, the insurer can contest the claim only for fraud it can prove. Ask for the evidence in writing.", "moratorium2", 4);
+        if (m !== null && m >= 60) good("After 60 continuous months, the insurer can contest the claim only for fraud it can prove. Ask for the evidence in writing.", "moratorium2", 4, "The insured has had " + m + " months of continuous cover. After 60 months the claim can be contested only on grounds of established fraud. Please provide the evidence of fraud relied on.");
         else info("Within the first 60 months the insurer can also act on non-disclosure. It must still give its reasons and evidence in writing.", "moratorium2");
         gather.push("All bills and reports in original, payment proofs, and any investigator's report the insurer relied on (ask for it)");
         break;
@@ -202,7 +202,7 @@
     }
 
     if (c.reason !== "cashless" && c.reason !== "delay") {
-      if (c.clause !== "yes") good("The letter doesn't quote a specific policy clause. A rejection must be explained with reference to the specific terms of the policy and approved by the insurer's claims review committee – ask for both.", "lokSabhaRejection", 2);
+      if (c.clause !== "yes") good("The letter doesn't quote a specific policy clause. A rejection must be explained with reference to the specific terms of the policy and approved by the insurer's claims review committee – ask for both.", "lokSabhaRejection", 2, "Your letter does not cite the specific policy clause relied on. A repudiation must give detailed reasons with reference to the specific terms and conditions of the policy, and requires the approval of the insurer's Product Management Committee / Claims Review Committee.");
       else info("The letter quotes a clause. Read that clause in your policy wording: arguments that it doesn't fit your treatment are the strongest you have.", null);
     }
 
@@ -227,7 +227,7 @@
     var dec = c.decided ? fmt(c.decided) : "[Date of rejection letter]";
     var amt = c.claimed ? rupees(c.claimed) : "[Amount claimed]";
     var paid = c.paid ? rupees(c.paid) : null;
-    var grounds = ev.pts.filter(function (p) { return p.ok !== false; }).map(function (p, i) { return (i + 1) + ". " + p.t.replace(/<[^>]+>/g, ""); }).join("\n");
+    var gl = ev.pts.filter(function (p) { return p.l; }), grounds = gl.map(function (p, i) { return (i + 1) + ". " + p.l; }).join("\n");
     var what = c.situation === "partial" ? "partial settlement (" + (paid || "[amount paid]") + " paid against " + amt + " claimed)"
       : c.situation === "pending" ? "delay in deciding the claim" : c.situation === "cashless" ? "denial of cashless authorisation" : "rejection of the claim";
 
@@ -242,7 +242,7 @@
       "a) reconsider and settle the claim in full, with interest at bank rate + 2% for the delay as required by IRDAI;",
       "b) if you maintain the decision, give me in writing the exact policy clause relied on, the evidence for it, and a copy of the approval of your Claims Review Committee.", "",
       "Please reply within 14 days. If the matter is not resolved, I will escalate it to IRDAI's Bima Bharosa portal and the Insurance Ombudsman.", "",
-      "Enclosures: rejection letter, policy schedule, " + ev.gather.slice(1).map(function (x) { return x.split(" (")[0].split(":")[0].toLowerCase(); }).join("; "), "",
+      "Enclosures: rejection letter, policy schedule, " + ev.gather.slice(1).map(function (x) { return x.split(" (")[0].split(":")[0].replace(/^your /i, "").toLowerCase(); }).join("; "), "",
       "Yours faithfully,", who, c.address || "[Address]", c.contact || "[Phone / email]"
     ].join("\n");
 
@@ -250,7 +250,7 @@
       "Policy No.: " + pol + " | Claim No.: " + clm + " | Insurer: " + ins,
       "Complaint: " + what.charAt(0).toUpperCase() + what.slice(1) + " for hospitalisation of " + pat + " at " + hosp + " from " + adm + ". Amount claimed " + amt + (paid ? ", paid " + paid : "") + ".",
       "Insurer's reason (" + dec + "): " + (c.reasonName || "[reason]") + ".",
-      "My grounds: " + ev.pts.filter(function (p) { return p.ok; }).map(function (p) { return p.t.replace(/<[^>]+>/g, ""); }).join(" ") ,
+      "My grounds: " + (gl.map(function (p) { return p.l; }).join(" ") || "[your reasons]"),
       "I complained to the insurer's grievance officer on [date] and [have not received a reply within 14 days / am not satisfied with the reply dated ___].",
       "Relief sought: settlement of the claim in full with interest for the delay."
     ].join("\n\n");
