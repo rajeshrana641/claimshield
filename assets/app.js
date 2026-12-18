@@ -585,6 +585,10 @@
     h += '<h3>Why</h3><ul class="pts">' + ev.pts.map(function (p) { return '<li class="' + (p.ok === true ? "ok" : p.ok === false ? "no" : "info") + '">' + p.t + (p.s ? src(p.s) : "") + "</li>"; }).join("") + "</ul>";
     if (ev.notes.length) h += '<div class="warn">' + ev.notes.join("<br><br>") + "</div>";
     h += "<h3>Gather these</h3><ul class=\"check\">" + ev.gather.map(function (g) { return "<li>" + esc(g) + "</li>"; }).join("") + "</ul>";
+    var VP = "https://visaphotobooth.com/";
+    h += '<div class="helpers"><b>Get your documents ready</b> <span class="muted small">– free tools on VisaPhotoBooth, files stay on your device</span><div class="hl-row">' +
+      [["photos-to-pdf/", "📷", "Photos of bills → one PDF"], ["merge-pdf/", "🗂️", "Combine PDFs into one"], ["compress-pdf/", "📉", "Shrink a PDF under the upload limit"], ["redact-document/", "🙈", "Hide Aadhaar / account numbers"]]
+      .map(function (x) { return '<a class="hl-btn" href="' + VP + x[0] + '" target="_blank" rel="noopener" data-h="' + x[0] + '"><span>' + x[1] + "</span>" + x[2] + "</a>"; }).join("") + "</div></div>";
     h += '<h3>Your deadlines</h3><ol class="tl">' + tl.map(function (x) { return "<li><b>" + fmt(x.d) + "</b> – " + x.t + "</li>"; }).join("") + "</ol>";
     h += '<p><button class="btn ghost" id="icsBtn" type="button">Add these reminders to my calendar</button></p>';
     h += '<h3>Your letters</h3><p class="muted">Edit anything in square brackets. Nothing here leaves your device.</p>';
@@ -593,6 +597,7 @@
     h += '<div class="row"><button class="btn" type="button" id="shareBtn">Share / send</button><button class="btn ghost" type="button" id="copyBtn">Copy</button><button class="btn ghost" type="button" id="dlBtn">Download .txt</button><button class="btn ghost" type="button" id="printBtn">Print / save PDF</button></div>';
     h += '<p class="muted small">Where to send: ' + WHERE[c.type === "life" ? "health" : c.type] + "</p>";
     $("result").innerHTML = h; $("result").hidden = false; $("outcome").hidden = false;
+    document.querySelectorAll(".hl-btn").forEach(function (l) { l.addEventListener("click", function () { track("cs-to-vpb/" + l.getAttribute("data-h").replace(/\//g, "")); }); });
 
     var cur = 0, out = $("letterOut"); out.value = L[0][1];
     var drafts = L.map(function (x) { return x[1]; });
