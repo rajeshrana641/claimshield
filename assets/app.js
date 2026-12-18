@@ -19,24 +19,38 @@
     try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: path, title: path, event: true }); } catch (e) {}
   }
 
-  /* ---------- fill dropdowns ---------- */
+  /* ---------- type, dropdowns, show/hide ---------- */
+  var TYPE = "health";
+  function fill(sel, items, first) {
+    sel.innerHTML = '<option value="">' + (first || "Choose…") + "</option>";
+    items.forEach(function (it) { var o = document.createElement("option"); o.value = it[0]; o.textContent = it[1]; sel.appendChild(o); });
+  }
+  function setType(t, keep) {
+    TYPE = CS.REASONS_BY_TYPE[t] ? t : "health";
+    setRadio("ctype", TYPE);
+    var insList = TYPE === "life" ? CS.LIFE_INSURERS : CS.INSURERS, ins = $("insurer"), iv = ins.value, rv = $("reason").value;
+    fill(ins, insList.map(function (n) { return [n, n]; }));
+    fill($("reason"), CS.REASONS_BY_TYPE[TYPE].map(function (k) { return [k, R[k].name]; }));
+    if (keep) { if (insList.indexOf(iv) >= 0) ins.value = iv; if (CS.REASONS_BY_TYPE[TYPE].indexOf(rv) >= 0) $("reason").value = rv; }
+    document.querySelectorAll("[data-type]").forEach(function (el) { el.hidden = el.getAttribute("data-type").split(" ").indexOf(TYPE) < 0; });
+    $("result").hidden = true;
+    showSpecific();
+  }
   function init() {
-    var ins = $("insurer");
-    CS.INSURERS.forEach(function (n) { var o = document.createElement("option"); o.value = o.textContent = n; ins.appendChild(o); });
-    var rs = $("reason");
-    Object.keys(R).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = R[k].name; rs.appendChild(o); });
-
-    var q = new URLSearchParams(location.search);
-    if (q.get("reason") && R[q.get("reason")]) { rs.value = q.get("reason"); }
-    if (q.get("insurer")) { var m = CS.INSURERS.filter(function (n) { return n.toLowerCase().indexOf(q.get("insurer").toLowerCase()) === 0; })[0]; if (m) ins.value = m; }
-
-    rs.addEventListener("change", showSpecific);
+    var q = new URLSearchParams(location.search), qr = q.get("reason"), qt = q.get("type");
+    if (qr && R[qr]) Object.keys(CS.REASONS_BY_TYPE).forEach(function (t) { if (CS.REASONS_BY_TYPE[t].indexOf(qr) >= 0) qt = t; });
+    document.querySelectorAll('input[name="ctype"]').forEach(function (r) { r.addEventListener("change", function () { setType(r.value, false); }); });
+    $("reason").addEventListener("change", showSpecific);
     document.querySelectorAll('input[name="situation"]').forEach(function (r) { r.addEventListener("change", onSituation); });
     $("letterText").addEventListener("input", detectFromText);
     $("letterFile").addEventListener("change", readPdf);
     $("checkBtn").addEventListener("click", run);
     $("outcomeBtn").addEventListener("click", sendOutcome);
-    restore();
+    var restored = (qr || qt) ? null : restore();
+    setType(qt || (restored && restored.type) || "health", false);
+    if (restored) applyValues(restored.v);
+    if (qr && R[qr]) $("reason").value = qr;
+    if (q.get("insurer")) { var m = CS.INSURERS.concat(CS.LIFE_INSURERS).filter(function (n) { return n.toLowerCase().indexOf(q.get("insurer").toLowerCase()) === 0; })[0]; if (m) $("insurer").value = m; }
     showSpecific();
   }
 
@@ -60,13 +74,13 @@
   function detectFromText() {
     var t = val("letterText").toLowerCase(), best = "", bestN = 0;
     if (t.length < 20) { $("detectNote").textContent = ""; return; }
-    Object.keys(R).forEach(function (k) {
+    CS.REASONS_BY_TYPE[TYPE].forEach(function (k) {
       var n = 0; R[k].kw.forEach(function (w) { if (t.indexOf(w) >= 0) n++; });
       if (n > bestN) { bestN = n; best = k; }
     });
-    CS.INSURERS.forEach(function (n) {
+    (TYPE === "life" ? CS.LIFE_INSURERS : CS.INSURERS).forEach(function (n) {
       var first = n.split(/[ (/]/)[0].toLowerCase();
-      if (first.length > 3 && t.indexOf(first) >= 0 && $("insurer").value === "") $("insurer").value = n;
+      if ((first.length > 3 || first === "lic") && t.indexOf(first) >= 0 && $("insurer").value === "") $("insurer").value = n;
     });
     if (/clause|condition no|section [0-9ivx]|exclusion [0-9]|code[- ]?excl/i.test(t)) setRadio("clause", "yes");
     if (best) {
@@ -106,7 +120,7 @@
   }
 
   /* ---------- the rules ---------- */
-  function evaluate(c) {
+  function evalHealth(c) {
     var pts = [], todo = [], gather = [], score = 0, notes = [];
     var good = function (t, k, w, l) { pts.push({ ok: true, t: t, s: k, l: l }); score += (w || 2); };
     var bad = function (t, k, w) { pts.push({ ok: false, t: t, s: k }); score -= (w || 2); };
@@ -219,7 +233,7 @@
   }
 
   /* ---------- letters ---------- */
-  function letters(c, ev) {
+  function lettersIns(c, ev) {
     var today = fmt(c.today), ins = c.insurer || "[Insurer name]";
     var who = c.name || "[Your name]", pol = c.policy || "[Policy number]", clm = c.claim || "[Claim number]";
     var pat = c.patient || "[Patient name]", hosp = c.hospital || "[Hospital name]";
@@ -227,7 +241,7 @@
     var dec = c.decided ? fmt(c.decided) : "[Date of rejection letter]";
     var amt = c.claimed ? rupees(c.claimed) : "[Amount claimed]";
     var paid = c.paid ? rupees(c.paid) : null;
-    var gl = ev.pts.filter(function (p) { return p.l; }), grounds = gl.map(function (p, i) { return (i + 1) + ". " + p.l; }).join("\n");
+    var gl = ev.pts.filter(function (p) { return p.l; }), grs = gl.map(function (p, i) { return (i + 1) + ". " + p.l; }).join("\n");
     var what = c.situation === "partial" ? "partial settlement (" + (paid || "[amount paid]") + " paid against " + amt + " claimed)"
       : c.situation === "pending" ? "delay in deciding the claim" : c.situation === "cashless" ? "denial of cashless authorisation" : "rejection of the claim";
 
@@ -236,8 +250,8 @@
       "To,", "The Grievance Redressal Officer", ins, "(email: [grievance email from your policy or rejection letter])", "",
       "Subject: Grievance against " + what + " – Policy No. " + pol + ", Claim No. " + clm, "",
       "Dear Sir/Madam,", "",
-      "I am writing about the claim for " + pat + ", admitted to " + hosp + " on " + adm + ", for " + amt + ". By your letter dated " + dec + " you communicated the " + what + (c.reasonName ? ", citing: " + c.reasonName : "") + ".", "",
-      "I request a review for the following reasons:", grounds || "1. [Your reasons]", "",
+      (c.type === "life" ? "I am writing about the claim under the life insurance policy of " + pat + (c.event ? " (date of death " + fmt(c.event) + ")" : "") + ", for " + amt + "." : "I am writing about the claim for " + pat + ", admitted to " + hosp + " on " + adm + ", for " + amt + ".") + " By your letter dated " + dec + " you communicated the " + what + (c.reasonName ? ", citing: " + c.reasonName : "") + ".", "",
+      "I request a review for the following reasons:", grs || "1. [Your reasons]", "",
       "I request that you:",
       "a) reconsider and settle the claim in full, with interest at bank rate + 2% for the delay as required by IRDAI;",
       "b) if you maintain the decision, give me in writing the exact policy clause relied on, the evidence for it, and a copy of the approval of your Claims Review Committee.", "",
@@ -248,7 +262,7 @@
 
     var b = [
       "Policy No.: " + pol + " | Claim No.: " + clm + " | Insurer: " + ins,
-      "Complaint: " + what.charAt(0).toUpperCase() + what.slice(1) + " for hospitalisation of " + pat + " at " + hosp + " from " + adm + ". Amount claimed " + amt + (paid ? ", paid " + paid : "") + ".",
+      "Complaint: " + what.charAt(0).toUpperCase() + what.slice(1) + (c.type === "life" ? " under the life insurance policy of " + pat : " for hospitalisation of " + pat + " at " + hosp + " from " + adm) + ". Amount claimed " + amt + (paid ? ", paid " + paid : "") + ".",
       "Insurer's reason (" + dec + "): " + (c.reasonName || "[reason]") + ".",
       "My grounds: " + (gl.map(function (p) { return p.l; }).join(" ") || "[your reasons]"),
       "I complained to the insurer's grievance officer on [date] and [have not received a reply within 14 days / am not satisfied with the reply dated ___].",
@@ -259,26 +273,171 @@
       "FORM OF COMPLAINT TO THE INSURANCE OMBUDSMAN", "(follows the Council for Insurance Ombudsmen specimen form – file online at cioins.co.in)", "",
       "1. Name and address of complainant: " + who + ", " + (c.address || "[Address]"),
       "2. Contact: " + (c.contact || "[Phone / email]"),
-      "3. Name of insured / patient: " + pat,
+      "3. Name of insured / " + (c.type === "life" ? "life assured" : "patient") + ": " + pat,
       "4. Insurance company: " + ins,
-      "5. Policy number: " + pol + "    Type: Health insurance",
+      "5. Policy number: " + pol + "    Type: " + (c.type === "life" ? "Life insurance" : "Health insurance"),
       "6. Claim number: " + clm + "    Amount claimed: " + amt + (paid ? "    Amount paid: " + paid : ""),
       "7. Nature of complaint: " + what.charAt(0).toUpperCase() + what.slice(1) + " – insurer's reason: " + (c.reasonName || "[reason]"),
       "8. Date of insurer's decision: " + dec,
       "9. a) The complaint was lodged with the insurance company on [date] (copy enclosed) and the company has rejected it / not replied even after a month / replied on [date] but the reply is not acceptable to me.",
       "   b) The period of one year has not elapsed from the date of the insurer's rejection or final reply.",
       "   c) The matter is not pending before, and has not been decided by, any court, consumer forum or arbitrator.",
-      "10. Facts and grounds:", grounds || "[Your grounds]",
+      "10. Facts and grounds:", grs || "[Your grounds]",
       "11. Relief sought: " + amt + " (less amount already paid) with interest at bank rate + 2% for the delay.", "",
       "Declaration: The information given above is true to the best of my knowledge.", "",
       "Date: " + today + "        Signature: " + who
     ].join("\n");
-    return { grievance: g, bima: b, ombudsman: o };
+    return [["To the insurer", g], ["Bima Bharosa", b], ["Ombudsman", o]];
+  }
+
+
+  /* ---------- other claim types ---------- */
+  function mk() {
+    var o = { pts: [], gather: [], notes: [], score: 0 };
+    o.good = function (t, k, w, l) { o.pts.push({ ok: true, t: t, s: k, l: l }); o.score += (w || 2); };
+    o.bad = function (t, k, w) { o.pts.push({ ok: false, t: t, s: k }); o.score -= (w || 2); };
+    o.info = function (t, k, l) { o.pts.push({ ok: null, t: t, s: k, l: l }); };
+    o.done = function (lvl) { return { level: lvl || (o.score >= 4 ? "strong" : o.score >= 1 ? "fair" : "uphill"), pts: o.pts, gather: o.gather, notes: o.notes }; };
+    return o;
+  }
+
+  function evalLife(c) {
+    var e = mk(), m = c.months;
+    if (c.reason === "l_nondisc" || c.reason === "l_fraud") {
+      if (m !== null && m >= 36) e.good("The policy had run " + m + " months (from issue, revival or rider addition, whichever is later). Under Section 45 of the Insurance Act, a life policy can't be called in question on any ground after three years.", "sec45", 5,
+        "The policy had been in force for " + m + " months from the date of issue/revival. Under Section 45 of the Insurance Act, 1938 (as amended in 2015), no policy of life insurance can be called in question on any ground after three years.");
+      if (m !== null && m >= 36) e.info("IRDAI has told life insurers the same: after three years, even suppression of facts can't be used to reject.", "sec45b");
+      if (m !== null && m < 36) e.info("The policy is under three years old, so the insurer may act on fraud or on a misstatement of a fact that was material to the risk. It must give you the grounds and the material in writing.", "sec45",
+        "Please give in writing the specific grounds and the material relied on, and show how the alleged misstatement was material to the risk, as Section 45 requires.");
+      if (m === null) e.info("Enter the policy's issue or revival date: Section 45 makes the policy unquestionable after three years.", "sec45");
+      e.gather.push("Policy document and proposal form copy (ask the insurer for the proposal form)", "Medical records the insurer relied on – ask for them in writing");
+    } else if (c.reason === "l_lapse") {
+      e.info("Check the premium dates against the grace period in your policy: a death within the grace period is normally covered under the policy wording.", null, "The death occurred within the grace period for the premium due, so the policy was in force under its terms.");
+      e.gather.push("Premium receipts or bank statements showing each payment", "The policy's grace-period clause");
+    } else if (c.reason === "l_delay") {
+      var d = c.daysSinceDocs;
+      if (d !== null && d > 45) e.good("It's been " + d + " days since you gave the claim papers. IRDAI wants death claims settled in 15 days, or 45 days if investigated, and interest at bank rate + 2% for delays.", "lifeTimelines", 4,
+        "The claim was intimated " + d + " days ago. IRDAI's timeline is 15 days (45 days where investigation is required), with interest at bank rate + 2% from intimation for any delay.");
+      else if (d !== null && d > 15) e.info("It's been " + d + " days. Without an investigation the limit is 15 days; with one, 45 days. Ask whether an investigation was started.", "lifeTimelines",
+        "The claim was intimated " + d + " days ago, beyond IRDAI's 15-day timeline. Please confirm whether an investigation was initiated, and settle the claim with interest for the delay.");
+      else e.info("IRDAI's timeline is 15 days from the claim papers (45 if investigated). Enter the date you submitted them to check.", "lifeTimelines");
+      e.gather.push("Proof of the date you submitted the claim papers");
+    } else {
+      e.info("Ask the insurer for the exact policy clause and evidence in writing. A life policy over three years old can't be questioned on any ground.", "sec45");
+    }
+    e.gather.unshift("Rejection letter, policy document, death certificate, claim form copy");
+    if (c.clause !== "yes" && c.reason !== "l_delay") e.good("The letter doesn't quote the exact ground and clause. Ask for both in writing.", "sec45", 1);
+    if (c.claimed && c.claimed > 5000000) e.notes.push("The claim is above ₹50 lakh, the Ombudsman's limit. After the insurer, the route is the consumer commission (e-Jagriti)." + src("ejagriti"));
+    return e.done();
+  }
+
+  function evalPf(c) {
+    var e = mk(), d = c.daysSinceDocs;
+    switch (c.reason) {
+      case "p_kyc": e.info("Name, date of birth and Aadhaar mismatches are among the most common reasons EPFO gives. Make your EPFO details match your Aadhaar (your employer may need to approve the change), then file the claim again.", "epfReasons"); e.gather.push("Aadhaar, PAN, and a document showing the correct name/date of birth"); break;
+      case "p_bank": e.info("Wrong or unverified bank details are a common reason. Check the account number and IFSC in your KYC, make sure the account is active and in your name, then file again.", "epfReasons"); e.gather.push("Cancelled cheque or bank passbook page with your name, account number and IFSC"); break;
+      case "p_exit": e.info("If the date of exit is missing, you can update it yourself on the EPFO member portal – you don't have to wait for the old employer.", "epfExit"); e.gather.push("Relieving letter or last payslip showing your leaving date"); break;
+      case "p_elig": e.bad("This is about eligibility, not a mistake in details. Withdrawal rules changed under EPF Scheme 2026, so check you chose the right claim type and purpose before filing again.", "epfNew", 1); e.gather.push("Proof for the purpose you're claiming for (e.g. hospital estimate, admission letter)"); break;
+      case "p_delay":
+        if (d !== null && d > 20) e.good("Your claim has been pending " + d + " days. Under EPF Scheme 2026, complete claims must be settled within 20 days at most, and unjustified delay attracts 12% a year penal interest.", "epfNew2", 5,
+          "My claim, complete in all respects, was submitted " + d + " days ago. Under the EPF Scheme 2026 it should have been settled within the prescribed timeline (20 days at most). I request immediate settlement along with penal interest at 12% per annum for the delay.");
+        else if (d !== null && d > 3) e.info("It's been " + d + " days. Complete claims that need no extra checks are meant to be settled in 3 days, with a 20-day outer limit.", "epfNew",
+          "My claim was submitted " + d + " days ago and is complete in all respects. I request settlement within the timeline under the EPF Scheme 2026.");
+        else e.info("Complete claims are meant to be settled in 3 days, with a 20-day outer limit. Enter the date you filed to check.", "epfNew");
+        e.gather.push("Claim ID and the date you filed it");
+        break;
+      default: e.info("Read the exact rejection remark in the claim status on the member portal – it names the field that failed. Fix that field and file again.", "epfReasons");
+    }
+    e.gather.unshift("UAN, the rejection remark (claim status page), Aadhaar and bank details");
+    if (c.reason === "p_delay") return e.done(d !== null && d > 20 ? "strong" : "fair");
+    return e.done(c.reason === "p_elig" ? "uphill" : "fix");
+  }
+
+  var TAT = { y_atm: [5, "ATM debit without cash: reversal within T+5 days"], y_upi: [1, "UPI/IMPS not credited to the receiver: reversal within T+1 day"], y_merchant: [5, "Payment to a merchant not confirmed: reversal within T+5 days"] };
+  function evalPay(c) {
+    var e = mk(), t = TAT[c.reason] || TAT.y_merchant;
+    if (!c.txn) { e.info("Enter the transaction date to work out what the bank owes you.", "rbiTat"); return e.done("fair"); }
+    var due = addDays(c.txn, t[0]), end = c.reversed || c.today, late = Math.floor((end - due) / DAY);
+    c.due = due;
+    if (late > 0) {
+      e.good(t[1] + " (due " + fmt(due) + "). " + (c.reversed ? "It came back " + late + " day(s) late" : "It's " + late + " day(s) late and still not back") + ", so RBI's rules entitle you to ₹100 a day: " + rupees(late * 100) + " so far.", "rbiTat", 5,
+        "The transaction dated " + fmt(c.txn) + (c.amount ? " for " + rupees(c.amount) : "") + " failed. Under RBI's circular on TAT for failed transactions (DPSS.CO.PD No.629/02.01.014/2019-20), it should have been reversed by " + fmt(due) + ". " + (c.reversed ? "It was reversed only on " + fmt(c.reversed) : "It has still not been reversed") + ", a delay of " + late + " day(s). I request " + (c.reversed ? "" : "immediate reversal and ") + "compensation of ₹100 per day of delay (" + rupees(late * 100) + " so far).");
+      e.info("Banks are supposed to credit this compensation on their own, without you asking. If it isn't there, complain.", "rbiTat");
+    } else {
+      e.info(t[1] + ". Your deadline is " + fmt(due) + " – if the money isn't back by then, ₹100 a day compensation starts.", "rbiTat");
+    }
+    e.gather.push("Bank statement or app screenshot of the debit, with the transaction reference (UTR/RRN)", "Complaint number from your bank");
+    return e.done(late > 0 ? "strong" : "fair");
+  }
+
+  function evalCredit(c) {
+    var e = mk();
+    if (!c.dispute) { e.info("File a dispute with the credit bureau (and the lender) first. From that date, they have 30 days in total to fix it; after that you're owed ₹100 a day.", "rbiCredit"); e.gather.push("Your credit report with the wrong entry marked", "Loan closure letter / NOC or payment proof"); return e.done("fair"); }
+    var end = c.fixed || c.today, days = Math.floor((end - c.dispute) / DAY), late = days - 30;
+    if (late > 0) e.good("Your dispute was filed " + days + " days ago. RBI says complaints must be resolved within 30 days, then ₹100 per day is payable: " + rupees(late * 100) + " so far.", "rbiCredit", 5,
+      "I raised a dispute about incorrect credit information on " + fmt(c.dispute) + ". It was " + (c.fixed ? "corrected only on " + fmt(c.fixed) : "still not corrected") + ", " + late + " day(s) beyond the 30 days allowed under RBI's framework for compensation for delayed updation/rectification of credit information (RBI/2023-24/72). I request " + (c.fixed ? "" : "immediate correction and ") + "compensation of ₹100 per calendar day of delay (" + rupees(late * 100) + " so far).");
+    else e.info("It's been " + days + " days since your dispute. The 30-day limit ends on " + fmt(addDays(c.dispute, 30)) + "; after that, compensation of ₹100 a day applies.", "rbiCredit",
+      "I raised a dispute on " + fmt(c.dispute) + ". Please correct the record within the 30 days allowed under RBI's framework (RBI/2023-24/72).");
+    e.info("Both CIBIL and the lender owe their share – the bureau's own page confirms the ₹100/day rule.", "cibilComp");
+    if (c.reason === "c_notmine") e.info("For a loan that isn't yours, also ask the lender in writing for the KYC documents used to open it.", null);
+    e.gather.push("Your credit report with the wrong entry marked", "Loan closure letter / NOC or payment proof", "Dispute ID from the bureau");
+    return e.done(late > 0 ? "strong" : "fair");
+  }
+
+  function evaluate(c) {
+    if (c.type === "life") return evalLife(c);
+    if (c.type === "pf") return evalPf(c);
+    if (c.type === "pay") return evalPay(c);
+    if (c.type === "credit") return evalCredit(c);
+    return evalHealth(c);
+  }
+
+  function grounds(ev) { return ev.pts.filter(function (p) { return p.l; }).map(function (p, i) { return (i + 1) + ". " + p.l; }).join("\n"); }
+  function sign(c) { return ["", "Yours faithfully,", c.name || "[Your name]", c.address || "[Address]", c.contact || "[Phone / email]"].join("\n"); }
+
+  function letters(c, ev) {
+    var today = fmt(c.today), gr = grounds(ev) || "1. [Your reasons]";
+    if (c.type === "pf") {
+      return [["EPFiGMS grievance", ["Grievance category: Claim – settlement / rejection", "UAN: " + (c.uan || "[UAN]") + "    Claim ID: " + (c.claim || "[Claim ID]") + "    Filed on: " + (c.filed ? fmt(c.filed) : "[date]"),
+        "Issue: " + c.reasonName + ".", "", (grounds(ev) || "My claim was rejected with the remark shown in the claim status. I have since corrected the detail concerned."), "", "I have corrected/verified my details (Aadhaar, bank account, date of exit) and request that the claim be settled without further delay. Please share the specific reason in writing if any detail is still pending.", "", (c.name || "[Your name]") + ", " + (c.contact || "[Phone / email]")].join("\n")],
+        ["To employer / HR", ["Date: " + today, "", "To,", "The HR / PF team", "[Employer name]", "", "Subject: Request to approve my PF KYC / update my EPFO details – UAN " + (c.uan || "[UAN]"), "", "Dear Sir/Madam,", "",
+          "My PF claim was rejected by EPFO with the remark: \"" + (c.reasonName || "[remark]") + "\". Please approve the pending KYC / correction request on the EPFO employer portal" + (c.reason === "p_exit" ? " and update my date of exit" : "") + " so I can file the claim again.", "",
+          "My details: name as per Aadhaar [name], date of birth [DOB], bank account [account no., IFSC].", sign(c)].join("\n")]];
+    }
+    if (c.type === "pay") {
+      return [["To the bank", ["Date: " + today, "", "To,", "The Grievance Redressal Officer", c.bank || "[Bank name]", "", "Subject: Failed transaction – reversal and compensation under RBI TAT circular – Ref " + (c.txnRef || "[UTR/RRN]"), "", "Dear Sir/Madam,", "", gr, "",
+          "Account: [last 4 digits]   Transaction reference: " + (c.txnRef || "[UTR/RRN]") + "   Amount: " + (c.amount ? rupees(c.amount) : "[amount]"), "", "Please resolve within 30 days. Otherwise I will approach the RBI Ombudsman under the Integrated Ombudsman Scheme.", sign(c)].join("\n")],
+        ["RBI Ombudsman (CMS)", ["Complaint against: " + (c.bank || "[Bank name]"), "Category: Failed transaction / non-reversal and compensation (RBI TAT circular, 20 Sept 2019)", "", gr, "",
+          "I complained to the bank on [date], complaint no. [number], and [received no reply within 30 days / the reply dated ___ is not satisfactory].", "Relief sought: reversal of " + (c.amount ? rupees(c.amount) : "[amount]") + " (if pending) and compensation of ₹100 per day of delay."].join("\n")]];
+    }
+    if (c.type === "credit") {
+      var body = [gr, "", "Account / loan no.: " + (c.claim || "[account no.]") + "   Lender: " + (c.lender || "[lender]") + "   Bureau dispute ID: [ID]"].join("\n");
+      return [["To the lender", ["Date: " + today, "", "To,", "The Grievance Redressal / Nodal Officer", c.lender || "[Lender name]", "", "Subject: Incorrect credit information – correction and compensation", "", "Dear Sir/Madam,", "", "Issue: " + c.reasonName + ".", "", body, "", "Please send the corrected information to all credit bureaus and confirm in writing.", sign(c)].join("\n")],
+        ["To the credit bureau", ["Dispute: " + c.reasonName, "", body, "", "Please update my report and pay compensation for any delay beyond 30 days, as RBI requires."].join("\n")],
+        ["RBI Ombudsman (CMS)", ["Complaint against: " + (c.lender || "[lender]") + " and [credit bureau]", "Category: Incorrect credit information not corrected", "", body, "", "Relief sought: correction of my credit report and compensation of ₹100 per day of delay beyond 30 days."].join("\n")]];
+    }
+    return lettersIns(c, ev);
   }
 
   /* ---------- timeline + calendar ---------- */
   function timeline(c) {
     var t = c.today;
+    if (c.type === "pf") return [
+      { d: t, t: "Fix the detail named in the rejection (or ask HR to approve it), then file the claim again. If EPFO is at fault, file the grievance on epfigms.gov.in." },
+      { d: addDays(t, 3), t: "A complete claim that needs no extra checks should be settled in about 3 days." },
+      { d: addDays(t, 20), t: "20-day outer limit. Still nothing? File (or follow up) the EPFiGMS grievance asking for settlement and 12% penal interest." }];
+    if (c.type === "pay") return [
+      { d: c.due || t, t: "Bank's deadline to put the money back. After this, ₹100 per day compensation is due." },
+      { d: t, t: "Complain to your bank (app, branch or email) and note the complaint number." },
+      { d: addDays(t, 30), t: "No reply in 30 days, or a bad reply? File on cms.rbi.org.in (RBI Ombudsman, free)." },
+      { d: addDays(t, 30 + 85), t: "Last safe week: RBI won't take complaints filed more than 90 days after the bank's deadline or last reply." }];
+    if (c.type === "credit") {
+      var dd = c.dispute || t;
+      return [
+        { d: dd, t: "Raise the dispute with the credit bureau and write to the lender (keep the dispute ID)." },
+        { d: addDays(dd, 30), t: "30-day limit. Not fixed? ₹100 per day compensation starts, and you can complain on cms.rbi.org.in." },
+        { d: addDays(dd, 30 + 85), t: "Last safe week to file with the RBI Ombudsman (90 days after the timeline ends or the last reply)." }];
+    }
     return [
       { d: t, t: "Send the grievance letter to the insurer's grievance officer (email is fine – keep the sent copy)." },
       { d: addDays(t, 14), t: "No reply or a bad reply? File on Bima Bharosa (bimabharosa.irdai.gov.in, toll-free 155255) with the same text." },
@@ -305,8 +464,13 @@
   function collect() {
     var today = new Date(); today.setHours(0, 0, 0, 0);
     var first = parseDate("firstDate"), adm = parseDate("admDate"), dec = parseDate("decDate"), last = parseDate("lastDocDate");
-    var k = $("reason").value || "other";
+    var k = $("reason").value || (TYPE === "health" ? "other" : CS.REASONS_BY_TYPE[TYPE].slice(-1)[0]);
+    var pol = parseDate("lifeDate"), ev = parseDate("eventDate");
+    if (TYPE === "life") { first = pol; adm = ev; last = parseDate("lifeDocDate"); }
+    if (TYPE === "pf") last = parseDate("pfDate");
     return {
+      type: TYPE, event: ev, filed: parseDate("pfDate"), txn: parseDate("txnDate"), reversed: parseDate("revDate"), amount: num("txnAmt"),
+      dispute: parseDate("dispDate"), fixed: parseDate("fixDate"), uan: val("uan"), bank: val("bankName"), txnRef: val("txnRef"), lender: val("lender"),
       today: today, situation: radio("situation") || "rejected", insurer: val("insurer"), reason: k, reasonName: R[k] ? R[k].name : "",
       months: first ? monthsBetween(first, adm || today) : null, admission: adm, decided: dec,
       daysSinceDocs: last ? Math.floor((today - last) / DAY) : null,
@@ -322,8 +486,16 @@
     };
   }
 
+  var A = function (u, t) { return '<a href="' + u + '" target="_blank" rel="noopener">' + t + "</a>"; };
+  var WHERE = {
+    health: "(1) the grievance email on your policy or rejection letter; (2) " + A("https://bimabharosa.irdai.gov.in/", "bimabharosa.irdai.gov.in") + " or complaints@irdai.gov.in;" + src("bimaBharosa") + " (3) " + A("https://www.cioins.co.in/", "cioins.co.in") + src("ombudsman"),
+    pf: "(1) " + A("https://epfigms.gov.in/", "epfigms.gov.in") + " (log in with your UAN)" + src("epfigms") + "; (2) your employer's HR or payroll team.",
+    pay: "(1) your bank's app, branch or grievance email – note the complaint number; (2) after 30 days, " + A("https://cms.rbi.org.in/", "cms.rbi.org.in") + " or crpc@rbi.org.in" + src("rbiIos"),
+    credit: "(1) the lender's grievance/nodal officer; (2) the dispute form on the credit bureau's website; (3) after 30 days, " + A("https://cms.rbi.org.in/", "cms.rbi.org.in") + src("rbiIos")
+  };
   var LABEL = { strong: ["Strong case", "The rules are on your side. Send the letter below – most people never do."],
     fair: ["Worth fighting", "You have real arguments. The outcome will depend on your documents, so gather them first."],
+    fix: ["Fixable", "This is usually a details problem, not a final no. Fix it and file again – the steps are below."],
     uphill: ["Uphill", "The rules lean towards the insurer here. You can still ask for the clause and evidence – it costs nothing and sometimes changes the answer."] };
 
   function run() {
@@ -337,27 +509,27 @@
     h += '<h3>Your deadlines</h3><ol class="tl">' + tl.map(function (x) { return "<li><b>" + fmt(x.d) + "</b> – " + x.t + "</li>"; }).join("") + "</ol>";
     h += '<p><button class="btn ghost" id="icsBtn" type="button">Add these reminders to my calendar</button></p>';
     h += '<h3>Your letters</h3><p class="muted">Edit anything in square brackets. Nothing here leaves your device.</p>';
-    h += '<div class="tabs" role="tablist"><button type="button" class="tab on" data-t="grievance">1. To the insurer</button><button type="button" class="tab" data-t="bima">2. Bima Bharosa</button><button type="button" class="tab" data-t="ombudsman">3. Ombudsman</button></div>';
+    h += '<div class="tabs" role="tablist">' + L.map(function (x, i) { return '<button type="button" class="tab' + (i ? "" : " on") + '" data-t="' + i + '">' + (i + 1) + ". " + x[0] + "</button>"; }).join("") + "</div>";
     h += '<textarea id="letterOut" rows="18" spellcheck="true"></textarea>';
     h += '<div class="row"><button class="btn" type="button" id="copyBtn">Copy</button><button class="btn ghost" type="button" id="dlBtn">Download .txt</button><button class="btn ghost" type="button" id="printBtn">Print / save PDF</button></div>';
-    h += '<p class="muted small">Where to send: (1) the grievance email on your policy or rejection letter; (2) <a href="https://bimabharosa.irdai.gov.in/" target="_blank" rel="noopener">bimabharosa.irdai.gov.in</a> or complaints@irdai.gov.in;' + src("bimaBharosa") + ' (3) <a href="https://www.cioins.co.in/" target="_blank" rel="noopener">cioins.co.in</a>' + src("ombudsman") + "</p>";
+    h += '<p class="muted small">Where to send: ' + WHERE[c.type === "life" ? "health" : c.type] + "</p>";
     $("result").innerHTML = h; $("result").hidden = false; $("outcome").hidden = false;
 
-    var cur = "grievance", out = $("letterOut"); out.value = L.grievance;
-    var drafts = { grievance: L.grievance, bima: L.bima, ombudsman: L.ombudsman };
+    var cur = 0, out = $("letterOut"); out.value = L[0][1];
+    var drafts = L.map(function (x) { return x[1]; });
     document.querySelectorAll(".tab").forEach(function (b) {
       b.addEventListener("click", function () {
-        drafts[cur] = out.value; cur = b.getAttribute("data-t"); out.value = drafts[cur];
+        drafts[cur] = out.value; cur = +b.getAttribute("data-t"); out.value = drafts[cur];
         document.querySelectorAll(".tab").forEach(function (x) { x.classList.toggle("on", x === b); });
       });
     });
     $("copyBtn").onclick = function () { out.select(); try { navigator.clipboard.writeText(out.value); } catch (e) { document.execCommand("copy"); } $("copyBtn").textContent = "Copied"; setTimeout(function () { $("copyBtn").textContent = "Copy"; }, 1500); };
-    $("dlBtn").onclick = function () { download("claimshield-" + cur + ".txt", out.value); };
+    $("dlBtn").onclick = function () { download("claimshield-" + slug(L[cur][0]) + ".txt", out.value); };
     $("printBtn").onclick = function () { var w = window.open("", "_blank"); if (!w) return; w.document.write("<pre style='white-space:pre-wrap;font:14px/1.5 Georgia,serif;max-width:700px;margin:40px auto'>" + esc(out.value) + "</pre>"); w.document.close(); w.print(); };
     $("icsBtn").onclick = function () { download("claimshield-reminders.ics", ics(c), "text/calendar"); track("cs-reminders"); };
 
     save(c, ev.level);
-    track("cs-check/" + c.reason + "/" + ev.level);
+    track("cs-check/" + c.type + "/" + c.reason + "/" + ev.level);
     $("result").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -369,22 +541,24 @@
         if (!e.id || e.type === "file" || e.id === "letterText") return;
         if (e.type === "radio") { if (e.checked) keep["r:" + e.name] = e.value; } else keep[e.id] = e.value;
       });
-      localStorage.setItem(KEY, JSON.stringify({ v: keep, level: level, reason: c.reason, insurer: c.insurer, saved: Date.now() }));
+      localStorage.setItem(KEY, JSON.stringify({ v: keep, type: c.type, level: level, reason: c.reason, insurer: c.insurer, saved: Date.now() }));
     } catch (e) {}
   }
   function restore() {
     try {
-      var d = JSON.parse(localStorage.getItem(KEY) || "null"); if (!d || new URLSearchParams(location.search).get("reason")) return;
-      Object.keys(d.v).forEach(function (k) { if (k.indexOf("r:") === 0) setRadio(k.slice(2), d.v[k]); else if ($(k)) $(k).value = d.v[k]; });
-      $("resumeNote").hidden = false; $("outcome").hidden = false;
-    } catch (e) {}
+      var d = JSON.parse(localStorage.getItem(KEY) || "null"); if (!d || !d.v) return null;
+      $("resumeNote").hidden = false; $("outcome").hidden = false; return d;
+    } catch (e) { return null; }
+  }
+  function applyValues(v) {
+    Object.keys(v).forEach(function (k) { if (k === "r:ctype") return; if (k.indexOf("r:") === 0) setRadio(k.slice(2), v[k]); else if ($(k)) $(k).value = v[k]; });
   }
   function slug(s) { return String(s || "other").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
   function sendOutcome() {
     var stage = val("oStage"), res = val("oResult");
     if (!stage || !res) { $("oNote").textContent = "Pick both options first."; return; }
     var c = collect();
-    track("cs-outcome/" + slug(c.insurer) + "/" + c.reason + "/" + stage + "/" + res);
+    track("cs-outcome/" + c.type + "/" + slug(c.insurer || c.bank || c.lender || "na") + "/" + c.reason + "/" + stage + "/" + res);
     $("oNote").textContent = "Thank you. Only these four words were counted – insurer, reason, stage and result – with no name, number or document. Once enough people report, the results appear on the Outcomes page.";
     $("outcomeBtn").disabled = true;
   }

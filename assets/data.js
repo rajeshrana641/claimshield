@@ -21,9 +21,24 @@ CS.SOURCES = {
   ombudsman: { t: "Council for Insurance Ombudsmen – who can complain, time limit, ₹50 lakh cap", u: "https://www.cioins.co.in/" },
   ombudsmanForm: { t: "Council for Insurance Ombudsmen – specimen complaint form", u: "https://cioins.co.in/speciemen/Specimen%20complaint%20form.docx" },
   ejagriti: { t: "e-Jagriti – consumer commission online filing", u: "https://e-jagriti.gov.in/" },
+  epfNew: { t: "Business Today – EPF Scheme 2026: 3-day settlement, 12% penal interest for delays", u: "https://www.businesstoday.in/personal-finance/news/story/epfos-new-pf-rules-explained-3-day-settlement-12-penalty-for-delays-says-sanjeev-sanyal-541003-2026-07-04" },
+  epfNew2: { t: "Outlook Money – EPFO 20-day outer limit and 12% penal interest (EPF Scheme 2026)", u: "https://www.outlookmoney.com/retirement/epfo-introduces-faster-claim-settlement-20-day-deadline-12-per-cent-delay-penalty" },
+  epfReasons: { t: "Outlook Money – Lok Sabha reply on common EPF claim rejection reasons", u: "https://www.outlookmoney.com/retirement/pension/epf-claim-settlement-why-epfo-rejects-the-claims-and-what-subscribers-can-do" },
+  epfExit: { t: "Outlook Money – EPF rejection reasons; members can update exit date themselves", u: "https://www.outlookmoney.com/amp/story/news/reasons-for-epf-claim-rejections-heres-how-to-avoid-it" },
+  epfStats: { t: "Business Today – 174 lakh of 796 lakh EPF claims rejected in 2024-25", u: "https://www.businesstoday.in/personal-finance/news/story/epfos-instant-pf-withdrawal-promise-has-a-catch-one-in-five-claims-still-gets-rejected-541466-2026-07-07" },
+  epfigms: { t: "RTI Wiki – file EPF grievances on EPFiGMS (epfigms.gov.in) with your UAN", u: "https://righttoinformation.wiki/complaints/epfo-grievance" },
+  rbiTat: { t: "RBI circular – TAT and ₹100/day compensation for failed transactions", u: "https://rbi.org.in/Scripts/NotificationUser.aspx?Id=11693&Mode=0" },
+  rbiIos: { t: "RBI – Integrated Ombudsman Scheme 2026 FAQ (cms.rbi.org.in, 90-day limit)", u: "https://rbi.org.in/Scripts/FAQDisplay.aspx?Id=153" },
+  rbiIos2: { t: "Bank of America India – RB-IOS 2026 salient features (30 days, then 90 days)", u: "https://business.bofa.com/content/dam/flagship/in/en/regulatory-legal-and-policy-documents/Salient-features-and-Integrated-Ombudsman-Scheme-2026.pdf" },
+  rbiCredit: { t: "RBI – ₹100/day compensation for delayed credit information correction", u: "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12554&Mode=0" },
+  cibilComp: { t: "TransUnion CIBIL – compensation framework", u: "https://www.cibil.com/framework-for-compensation" },
+  sec45: { t: "ICICI Prudential – text of Section 45, Insurance Act (3-year rule)", u: "https://campaign.iciciprulife.com/public/pdf/Section_45_Incontestability.pdf" },
+  sec45b: { t: "Business Standard – IRDAI: no life claim can be rejected after three years", u: "https://www.business-standard.com/article/finance/irdai-directive-fuels-concern-among-insurers-115102901004_1.html" },
+  lifeTimelines: { t: "Business Today – IRDAI: death claims in 15 days (45 with investigation), interest at bank rate + 2%", u: "https://www.businesstoday.in/personal-finance/insurance/story/insurance-policy-irdai-issues-guidelines-on-holders-protection-rights-for-life-health-plans-check-details-444666-2024-09-05" },
   stats: { t: "Rajya Sabha answer (Feb 2025) – 36.4 lakh health claims repudiated in FY24", u: "https://rsdebate.nic.in/bitstream/123456789/758796/1/PQ_267_11022025_U870_p289_p290.pdf" }
 };
 
+CS.LIFE_INSURERS = ["LIC", "HDFC Life", "ICICI Prudential Life", "SBI Life", "Axis Max Life", "Bajaj Life (Bajaj Allianz Life)", "Tata AIA", "Kotak Life", "Aditya Birla Sun Life", "PNB MetLife", "Canara HSBC Life", "Other / not listed"];
 CS.INSURERS = [
   "Star Health", "Care Health", "Niva Bupa", "Aditya Birla Health", "ManipalCigna",
   "HDFC ERGO", "ICICI Lombard", "Bajaj General (Bajaj Allianz)", "Tata AIG", "SBI General",
@@ -46,3 +61,32 @@ CS.REASONS = {
   fraud:      { name: "Fraud / misrepresentation alleged after many years", kw: ["fraud", "fraudulent", "fabricated", "tampered"] },
   other:      { name: "Exclusion / other reason", kw: ["exclusion", "excluded", "not payable", "not covered"] }
 };
+
+CS.REASONS_BY_TYPE = {
+  health: ["ped", "waiting", "necessity", "documents", "late", "roomrent", "consumables", "cashless", "delay", "fraud", "other"],
+  life: ["l_nondisc", "l_fraud", "l_lapse", "l_delay", "l_other"],
+  pf: ["p_kyc", "p_bank", "p_exit", "p_elig", "p_delay", "p_other"],
+  pay: ["y_atm", "y_upi", "y_merchant"],
+  credit: ["c_closed", "c_late", "c_notmine", "c_other"]
+};
+Object.assign(CS.REASONS, {
+  l_nondisc: { name: "Non-disclosure / misstatement in proposal", kw: ["non-disclosure", "non disclosure", "suppression", "concealment", "misstatement", "material fact"] },
+  l_fraud: { name: "Fraud alleged", kw: ["fraud", "fraudulent", "fabricated"] },
+  l_lapse: { name: "Policy lapsed / premium not paid", kw: ["lapse", "lapsed", "premium not paid", "grace period"] },
+  l_delay: { name: "Death claim not settled / delayed", kw: [] },
+  l_other: { name: "Other reason", kw: [] },
+  p_kyc: { name: "Name / date of birth / Aadhaar mismatch or KYC", kw: ["name mismatch", "date of birth", "dob", "aadhaar", "kyc", "father"] },
+  p_bank: { name: "Bank account / IFSC details", kw: ["bank", "ifsc", "account number", "cheque", "passbook"] },
+  p_exit: { name: "Date of exit / employment record", kw: ["date of exit", "doe", "exit date", "date of leaving", "date of joining", "doj"] },
+  p_elig: { name: "Not eligible / service period / wrong form", kw: ["not eligible", "service", "form 19", "form 10c", "form 31", "purpose", "minimum"] },
+  p_delay: { name: "Claim not settled / pending too long", kw: [] },
+  p_other: { name: "Other reason", kw: [] },
+  y_atm: { name: "ATM debited but no cash", kw: [] },
+  y_upi: { name: "UPI / IMPS sent but not received by the person", kw: [] },
+  y_merchant: { name: "Paid a shop / app (UPI or card) but payment failed", kw: [] },
+  c_closed: { name: "Closed / paid loan still shown open or overdue", kw: [] },
+  c_late: { name: "Wrong late payment (DPD) or settled status", kw: [] },
+  c_notmine: { name: "Loan or card that isn't mine", kw: [] },
+  c_other: { name: "Other error in my credit report", kw: [] }
+});
+CS.TYPE_LABEL = { health: "Health insurance", life: "Life insurance", pf: "PF / EPF", pay: "Failed UPI / ATM / card", credit: "Credit report (CIBIL)" };
