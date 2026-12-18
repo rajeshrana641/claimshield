@@ -74,3 +74,16 @@ footer{border-top:1px solid var(--line);background:#fff;padding:22px 0;font-size
 footer a{color:var(--muted)}
 table{border-collapse:collapse;width:100%;font-size:15px}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:#f1f4f9}
 @media print{header,footer,.hero,nav,.btn{display:none}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.filepick{display:flex;gap:12px;align-items:center;border:2px dashed #b9c4d8;border-radius:12px;padding:14px;margin:6px 0 4px;background:#fbfcfe;cursor:pointer;font-weight:500;color:var(--ink)}
+.filepick:hover,.filepick:focus-within{border-color:var(--brand2);background:var(--accent)}
+.fp-ic{font-size:28px}
+.stick{position:sticky;bottom:0;padding:10px 0 4px;background:linear-gradient(180deg,rgba(255,255,255,0),#fff 35%);z-index:5}
+.stick .btn.big{margin-top:6px;box-shadow:0 4px 14px rgba(15,92,76,.25)}
+.center{text-align:center}
+.linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--brand2);text-decoration:underline;cursor:pointer}
+.installbar{position:fixed;left:10px;right:10px;bottom:10px;z-index:50;display:flex;gap:10px;align-items:center;background:var(--ink);color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.25);font-size:14.5px;max-width:620px;margin:0 auto}
+.installbar span{flex:1}.installbar .btn{padding:9px 14px;font-size:15px;background:#fff;color:var(--ink)}
+.installbar .x{background:none;border:0;color:#cfd8ea;font-size:24px;cursor:pointer;line-height:1}
+.choices label{min-height:44px}
+@media(max-width:600px){.choices label{flex:1 1 100%}}

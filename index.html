@@ -3,23 +3,26 @@
 <link rel="canonical" href="https://rajeshrana641.github.io/claimshield/"><meta property="og:title" content="Claim rejected? Free checker + complaint letters (insurance, PF, UPI, CIBIL) | ClaimShield"><meta property="og:description" content="Free tool for India: check health or life insurance rejections, PF claims, failed UPI/ATM payments and CIBIL errors against the rules, and get ready-to-send complaint letters.">
 <meta property="og:type" content="website"><meta property="og:url" content="https://rajeshrana641.github.io/claimshield/"><meta name="theme-color" content="#14213d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 28'%3E%3Cpath d='M13 1 2 5v8c0 7 4.7 12.2 11 14 6.3-1.8 11-7 11-14V5L13 1z' fill='%2312806a'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="/claimshield/assets/style.css"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ClaimShield", "url": "https://rajeshrana641.github.io/claimshield/", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "INR"}}</script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://gc.zgo.at 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://passportphotorr.goatcounter.com; img-src 'self' data: blob: https://passportphotorr.goatcounter.com; style-src 'self' 'unsafe-inline'; font-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"><meta name="referrer" content="no-referrer">
+<link rel="manifest" href="/claimshield/manifest.webmanifest"><link rel="apple-touch-icon" href="/claimshield/assets/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="/claimshield/assets/style.css?v=d0d1fd6a"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ClaimShield", "url": "https://rajeshrana641.github.io/claimshield/", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "INR"}}</script>
 </head><body>
 <header class="top"><div class="wrap"><a class="logo" href="/claimshield/"><svg width="26" height="28" viewBox="0 0 26 28" aria-hidden="true"><path d="M13 1 2 5v8c0 7 4.7 12.2 11 14 6.3-1.8 11-7 11-14V5L13 1z" fill="#12806a"/><path d="m8 14 3.5 3.5L18.5 10" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>ClaimShield</a>
 <nav><a href="/claimshield/#check">Check my case</a><a href="/claimshield/reasons/">Problems</a><a href="/claimshield/guides/insurance-ombudsman-complaint/">Ombudsman</a><a href="/claimshield/outcomes/">Outcomes</a></nav></div></header>
 <section class="hero"><div class="wrap"><h1>Claim rejected, money stuck or report wrong?<br>Check what the rules say.</h1>
 <p>Health and life insurance, PF, failed UPI/ATM payments and CIBIL errors. Answer a few questions, see if the rules are on your side and what you're owed, and get ready-to-send letters.</p>
-<ul class="pills"><li>Free</li><li>No sign-up</li><li>Nothing uploaded</li><li>Every rule linked to its source</li></ul></div></section><main><div class="wrap"><section class="card lift" id="checker"><a id="check"></a><h2>Check my case</h2>
-<p class="note" id="resumeNote" hidden>Welcome back. Your last case was restored from this device.</p>
+<ul class="pills"><li>Free</li><li>No sign-up</li><li>Nothing uploaded – works offline</li><li>Reads photos & PDFs on your phone</li><li>Every rule linked to its source</li></ul></div></section><main><div class="wrap"><section class="card lift" id="checker"><a id="check"></a><h2>Check my case</h2>
+<p class="note" id="resumeNote" hidden>Welcome back. Your last case was restored from this device. <button type="button" class="linkbtn wipe">Delete it</button></p>
 <div class="step"><span>1</span>What is it about?</div>
 <div class="choices"><label><input type="radio" name="ctype" value="health"> Health insurance claim</label><label><input type="radio" name="ctype" value="life"> Life insurance claim</label><label><input type="radio" name="ctype" value="pf"> PF / EPF claim</label><label><input type="radio" name="ctype" value="pay"> Failed UPI / ATM / card payment</label><label><input type="radio" name="ctype" value="credit"> Wrong credit report (CIBIL)</label></div>
 <div data-type="health"><div class="step"><span>2</span>What happened?</div>
 <div class="choices"><label><input type="radio" name="situation" value="rejected"> Claim rejected</label><label><input type="radio" name="situation" value="partial"> Partly paid</label><label><input type="radio" name="situation" value="cashless"> Cashless denied</label><label><input type="radio" name="situation" value="pending"> No decision yet</label></div></div>
-<div data-type="health life pf"><div class="step"><span>2</span>The rejection letter or remark</div>
-<label for="letterText">Paste the reason from the letter or claim status (optional), or choose the PDF</label>
-<textarea id="letterText" rows="3" placeholder="e.g. Claim is repudiated as the ailment is pre-existing and not disclosed…"></textarea>
-<div class="row"><input type="file" id="letterFile" accept="application/pdf"></div>
-<p class="hint" id="detectNote"></p></div>
+<div data-next><div class="step"><span>2</span>Show us the letter or SMS <span class="muted small" style="font-weight:400">(optional)</span></div>
+<label class="filepick" for="letterFile"><span class="fp-ic" aria-hidden="true">📷</span><span><b>Add a photo, screenshot or PDF</b><br><span class="muted small">Read on your phone – never uploaded</span></span></label>
+<input type="file" id="letterFile" accept="application/pdf,image/*" class="sr">
+<label for="letterText">…or paste the text</label>
+<textarea id="letterText" rows="3" placeholder="e.g. Claim is repudiated as the ailment is pre-existing… / Rs 4,500 debited via UPI, txn failed…"></textarea>
+<p class="hint" id="detectNote" aria-live="polite"></p></div>
 <div class="grid"><div data-type="health life"><label for="insurer">Insurer</label><select id="insurer"><option value="">Choose…</option></select></div>
 <div><label for="reason">What went wrong</label><select id="reason"><option value="">Choose…</option></select></div></div>
 <div data-type="health life"><label>Does the letter quote a specific policy clause or exclusion number?</label><div class="choices"><label><input type="radio" name="clause" value="yes"> Yes</label><label><input type="radio" name="clause" value="no"> No</label><label><input type="radio" name="clause" value="notsure"> Not sure</label></div></div>
@@ -58,7 +61,8 @@
 <div data-type="health life"><label for="policyNo">Policy number</label><input type="text" id="policyNo"></div><div data-type="health life pf credit"><label for="claimNo">Claim ID / account number</label><input type="text" id="claimNo"></div>
 <div data-type="health life"><label for="patient">Patient / life assured</label><input type="text" id="patient"></div><div data-type="health"><label for="hospital">Hospital</label><input type="text" id="hospital"></div></div>
 <label for="yAddress">Your address</label><input type="text" id="yAddress"></details>
-<button class="btn big" id="checkBtn" type="button">Check my case</button>
+<div class="stick"><button class="btn big" id="checkBtn" type="button">Check my case</button></div>
+<p class="muted small center">🔒 Runs only in this browser. Works offline. <button type="button" class="linkbtn wipe">Delete everything saved here</button></p>
 <div id="result" hidden></div>
 </section>
 <section class="card" id="outcome" hidden><h2>How did it end?</h2><p>Come back when you hear from the insurer, Bima Bharosa or the Ombudsman. Your report (just insurer, reason, stage and result) builds the only public table of how these disputes end.</p>
@@ -81,5 +85,5 @@
 <details><summary>Does it work for group (employer) policies?</summary><p>Yes. The complaint route is the same. Copy your HR or broker on the insurer letter.</p></details></section></div></main>
 <footer><div class="wrap"><p><b>ClaimShield</b> is a free self-help tool for consumers in India. It is not a law firm, insurer, broker, bank or claims consultant, does not represent you, and is not legal or medical advice. Rules were checked against the linked sources on 2026-12-18; always read your own policy wording.</p>
 <p>Your answers and files stay on your device. <a href="/claimshield/privacy/">Privacy</a> · <a href="/claimshield/about/">About</a> · <a href="/claimshield/reasons/">All rejection reasons</a> · <a href="/claimshield/guides/">Guides</a></p></div></footer>
-<script src="/claimshield/assets/data.js"></script><script src="/claimshield/assets/app.js"></script>
+<script src="/claimshield/assets/data.js?v=a397ec30"></script><script src="/claimshield/assets/app.js?v=a2b128f0"></script>
 <script data-goatcounter="https://passportphotorr.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script></body></html>

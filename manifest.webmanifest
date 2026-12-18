@@ -1,0 +1,31 @@
+{
+ "name": "ClaimShield – check rejected claims, on your device",
+ "short_name": "ClaimShield",
+ "description": "Check rejected insurance and PF claims, failed UPI/ATM refunds and CIBIL errors against the rules, and get complaint letters. Runs on your device; nothing is uploaded.",
+ "id": "/claimshield/",
+ "start_url": "/claimshield/?source=app",
+ "scope": "/claimshield/",
+ "display": "standalone",
+ "background_color": "#f6f8fb",
+ "theme_color": "#14213d",
+ "lang": "en-IN",
+ "icons": [
+  {"src": "/claimshield/assets/icon-192.png", "sizes": "192x192", "type": "image/png"},
+  {"src": "/claimshield/assets/icon-512.png", "sizes": "512x512", "type": "image/png"},
+  {"src": "/claimshield/assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+ ],
+ "shortcuts": [
+  {"name": "Health insurance claim", "url": "/claimshield/?type=health#check"},
+  {"name": "PF / EPF claim", "url": "/claimshield/?type=pf#check"},
+  {"name": "Failed UPI / ATM payment", "url": "/claimshield/?type=pay#check"},
+  {"name": "Credit report (CIBIL) error", "url": "/claimshield/?type=credit#check"},
+  {"name": "Life insurance claim", "url": "/claimshield/?type=life#check"}
+ ],
+ "share_target": {
+  "action": "/claimshield/share/",
+  "method": "POST",
+  "enctype": "multipart/form-data",
+  "params": {"title": "title", "text": "text", "url": "url",
+   "files": [{"name": "files", "accept": ["image/*", ".jpg", ".jpeg", ".png", ".webp", "application/pdf", ".pdf"]}]}
+ }
+}

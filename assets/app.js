@@ -2,6 +2,7 @@
 (function () {
   "use strict";
   var S = CS.SOURCES, R = CS.REASONS;
+  var ROOT = new URL("../", (document.currentScript && document.currentScript.src) || location.href).href;
   var $ = function (id) { return document.getElementById(id); };
   var val = function (id) { var e = $(id); return e ? (e.value || "").trim() : ""; };
   var radio = function (name) { var e = document.querySelector('input[name="' + name + '"]:checked'); return e ? e.value : ""; };
@@ -33,6 +34,7 @@
     fill($("reason"), CS.REASONS_BY_TYPE[TYPE].map(function (k) { return [k, R[k].name]; }));
     if (keep) { if (insList.indexOf(iv) >= 0) ins.value = iv; if (CS.REASONS_BY_TYPE[TYPE].indexOf(rv) >= 0) $("reason").value = rv; }
     document.querySelectorAll("[data-type]").forEach(function (el) { el.hidden = el.getAttribute("data-type").split(" ").indexOf(TYPE) < 0; });
+    var nx = document.querySelector('[data-next]'); if (nx && !keep && document.activeElement && document.activeElement.name === "ctype") setTimeout(function () { nx.scrollIntoView({ behavior: "smooth", block: "start" }); }, 80);
     $("result").hidden = true;
     showSpecific();
   }
@@ -42,8 +44,9 @@
     document.querySelectorAll('input[name="ctype"]').forEach(function (r) { r.addEventListener("change", function () { setType(r.value, false); }); });
     $("reason").addEventListener("change", showSpecific);
     document.querySelectorAll('input[name="situation"]').forEach(function (r) { r.addEventListener("change", onSituation); });
-    $("letterText").addEventListener("input", detectFromText);
-    $("letterFile").addEventListener("change", readPdf);
+    $("letterText").addEventListener("input", function () { detectAll(); });
+    $("letterFile").addEventListener("change", function (ev) { var f = ev.target.files && ev.target.files[0]; if (f) readFile(f); });
+    mobileInit();
     $("checkBtn").addEventListener("click", run);
     $("outcomeBtn").addEventListener("click", sendOutcome);
     var restored = (qr || qt) ? null : restore();
@@ -92,31 +95,107 @@
   }
   function setRadio(name, v) { var e = document.querySelector('input[name="' + name + '"][value="' + v + '"]'); if (e) e.checked = true; }
 
-  function readPdf(ev) {
-    var f = ev.target.files && ev.target.files[0];
-    if (!f) return;
-    $("detectNote").textContent = "Reading the PDF on your device…";
-    var go = function () {
-      var rd = new FileReader();
-      rd.onload = function () {
-        window.pdfjsLib.getDocument({ data: new Uint8Array(rd.result) }).promise.then(function (pdf) {
-          var pages = [], n = Math.min(pdf.numPages, 6);
-          for (var i = 1; i <= n; i++) pages.push(pdf.getPage(i).then(function (p) { return p.getTextContent(); }).then(function (c) { return c.items.map(function (x) { return x.str; }).join(" "); }));
-          return Promise.all(pages);
-        }).then(function (txt) {
-          var t = txt.join("\n").trim();
-          if (t.length < 20) { $("detectNote").textContent = "This PDF is a scanned image, so no text could be read. Type the reason line from the letter into the box instead."; return; }
-          $("letterText").value = t.slice(0, 6000); detectFromText();
-        }).catch(function () { $("detectNote").textContent = "Couldn't read that PDF. Paste the reason line from the letter instead."; });
-      };
-      rd.readAsArrayBuffer(f);
-    };
-    if (window.pdfjsLib) return go();
-    var s = document.createElement("script");
-    s.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
-    s.onload = function () { window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"; go(); };
-    s.onerror = function () { $("detectNote").textContent = "Couldn't load the PDF reader. Paste the reason line instead."; };
-    document.head.appendChild(s);
+  /* ---------- reading letters, SMS and screenshots on this device ---------- */
+  var note = function (t) { $("detectNote").textContent = t; };
+  function loadScript(u) { return new Promise(function (ok, no) { var s = document.createElement("script"); s.src = u; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+  function getPdf() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    return loadScript(ROOT + "vendor/pdfjs/pdf.min.js").then(function () { window.pdfjsLib.GlobalWorkerOptions.workerSrc = ROOT + "vendor/pdfjs/pdf.worker.min.js"; return window.pdfjsLib; });
+  }
+  var ocrWorker = null;
+  function getOcr() {
+    if (ocrWorker) return Promise.resolve(ocrWorker);
+    note("Getting the text reader ready on your phone (first time only, about 7 MB – Wi-Fi is better)…");
+    var tb = ROOT + "vendor/tesseract/";
+    return (window.Tesseract ? Promise.resolve() : loadScript(tb + "tesseract.min.js")).then(function () {
+      return window.Tesseract.createWorker("eng", 1, { workerPath: tb + "worker.min.js", corePath: tb, langPath: tb + "lang", workerBlobURL: false,
+        logger: function (m) { if (m.status === "recognizing text") note("Reading the text on your device… " + Math.round(m.progress * 100) + "%"); } });
+    }).then(function (w) { ocrWorker = w; track("cs-ocr-ready"); return w; });
+  }
+  function prep(src) {
+    var w = src.width || src.naturalWidth, h = src.height || src.naturalHeight, k = w < 1200 ? 2 : 1;
+    var c = document.createElement("canvas"); c.width = w * k; c.height = h * k;
+    var x = c.getContext("2d"); x.filter = "grayscale(1) contrast(1.3)"; x.drawImage(src, 0, 0, c.width, c.height); return c;
+  }
+  function ocrCanvases(cs) {
+    return getOcr().then(function (w) {
+      var out = [], chain = Promise.resolve();
+      cs.forEach(function (c) { chain = chain.then(function () { return w.recognize(c).then(function (r) { out.push(r.data.text); }); }); });
+      return chain.then(function () { return out.join("\n"); });
+    });
+  }
+  function gotText(t, how) {
+    t = (t || "").replace(/[ \t]+/g, " ").trim();
+    if (t.length < 15) { note("Couldn't read any text " + how + ". Type the reason line from the letter or SMS instead."); return; }
+    $("letterText").value = t.slice(0, 6000); detectAll(true);
+  }
+  function readFile(f) {
+    track("cs-file/" + (/pdf/.test(f.type) || /\.pdf$/i.test(f.name) ? "pdf" : "image"));
+    if (/pdf/.test(f.type) || /\.pdf$/i.test(f.name)) {
+      note("Reading the PDF on your device…");
+      return f.arrayBuffer().then(function (buf) { return getPdf().then(function (lib) { return lib.getDocument({ data: new Uint8Array(buf) }).promise; }); })
+        .then(function (pdf) {
+          var n = Math.min(pdf.numPages, 4), ps = [];
+          for (var i = 1; i <= n; i++) ps.push(pdf.getPage(i));
+          return Promise.all(ps).then(function (pages) {
+            return Promise.all(pages.map(function (p) { return p.getTextContent().then(function (c) { return c.items.map(function (x) { return x.str; }).join(" "); }); }))
+              .then(function (txt) {
+                var t = txt.join("\n").trim();
+                if (t.length >= 20) return gotText(t, "in this PDF");
+                note("This PDF is a scan – reading it as a picture…");
+                return Promise.all(pages.slice(0, 2).map(function (p) {
+                  var vp = p.getViewport({ scale: 2 }), c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
+                  return p.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise.then(function () { return c; });
+                })).then(ocrCanvases).then(function (t2) { gotText(t2, "in this scanned PDF"); });
+              });
+          });
+        }).catch(function () { note("Couldn't read that PDF. Type the reason line instead."); });
+    }
+    if (/^image\//.test(f.type) || /\.(jpe?g|png|webp)$/i.test(f.name)) {
+      note("Opening the picture…");
+      return createImageBitmap(f).then(function (bmp) { return ocrCanvases([prep(bmp)]); }).then(function (t) { gotText(t, "in this picture"); })
+        .catch(function () { note("Couldn't read that picture. Try a sharper photo, or type the reason line."); });
+    }
+    note("Choose a PDF, a photo or a screenshot.");
+  }
+
+  /* ---------- work out the case type and details from the text ---------- */
+  var TYPE_KW = {
+    pf: /\b(uan|epfo|epf|provident fund|pf claim|pf withdrawal|form[- ]?(19|31|10c|10d|13)|date of exit|member id)\b/g,
+    pay: /\b(upi|imps|neft|atm|utr|rrn|debited|txn|transaction (failed|declined|pending)|vpa|@ok|@ybl|@paytm)\b/g,
+    credit: /\b(cibil|credit report|credit score|experian|equifax|crif|dpd|credit information)\b/g,
+    life: /\b(death claim|life assured|life insurance|lic of india|nominee|section 45|deceased)\b/g,
+    health: /\b(hospital|hospitali[sz]ation|cashless|tpa|pre-existing|room rent|mediclaim|health insurance|admission|discharge|repudiat)\w*/g
+  };
+  function detectType(t) {
+    var best = "", n = 0;
+    Object.keys(TYPE_KW).forEach(function (k) { var m = t.match(TYPE_KW[k]); var c = m ? m.length : 0; if (c > n) { n = c; best = k; } });
+    return best;
+  }
+  function isoDate(t) {
+    var M = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+    var m = t.match(/\b(\d{1,2})[-\/ .]([a-z]{3}|\d{1,2})[a-z]*[-\/ .,]+(\d{2,4})\b/i);
+    if (!m) return "";
+    var d = +m[1], mo = isNaN(+m[2]) ? M[m[2].toLowerCase()] : +m[2], y = +m[3]; if (y < 100) y += 2000;
+    if (!mo || mo > 12 || d > 31 || y < 2015 || y > 2035) return "";
+    return y + "-" + ("0" + mo).slice(-2) + "-" + ("0" + d).slice(-2);
+  }
+  function fillIfEmpty(id, v) { if (v && $(id) && !$(id).value) $(id).value = v; }
+  function detectAll(fromFile) {
+    var t = val("letterText"), lt = t.toLowerCase();
+    if (lt.length < 15) { note(""); return; }
+    var ty = detectType(lt);
+    if (ty && ty !== TYPE) setType(ty, false);
+    if (TYPE === "pay") {
+      var amt = t.match(/(?:rs\.?|inr|₹)\s?([\d,]+(?:\.\d{1,2})?)/i); if (amt) fillIfEmpty("txnAmt", amt[1].replace(/,/g, ""));
+      var ref = t.match(/\b(\d{12})\b/); if (ref) fillIfEmpty("txnRef", ref[1]);
+      fillIfEmpty("txnDate", isoDate(t));
+      var lw = lt; if (/atm|cash/.test(lw)) $("reason").value = "y_atm"; else if (/merchant|paid to|payment to|purchase|pos/.test(lw)) $("reason").value = "y_merchant"; else $("reason").value = "y_upi";
+      showSpecific(); note("Looks like a failed payment. Check the date and amount below, then tap Check."); return;
+    }
+    if (TYPE === "credit") { note("Looks like a credit report problem. Pick what's wrong below."); return; }
+    if (TYPE === "pf") { var u = t.match(/\b(\d{12})\b/); if (u) fillIfEmpty("uan", u[1]); }
+    detectFromText();
   }
 
   /* ---------- the rules ---------- */
@@ -511,7 +590,7 @@
     h += '<h3>Your letters</h3><p class="muted">Edit anything in square brackets. Nothing here leaves your device.</p>';
     h += '<div class="tabs" role="tablist">' + L.map(function (x, i) { return '<button type="button" class="tab' + (i ? "" : " on") + '" data-t="' + i + '">' + (i + 1) + ". " + x[0] + "</button>"; }).join("") + "</div>";
     h += '<textarea id="letterOut" rows="18" spellcheck="true"></textarea>';
-    h += '<div class="row"><button class="btn" type="button" id="copyBtn">Copy</button><button class="btn ghost" type="button" id="dlBtn">Download .txt</button><button class="btn ghost" type="button" id="printBtn">Print / save PDF</button></div>';
+    h += '<div class="row"><button class="btn" type="button" id="shareBtn">Share / send</button><button class="btn ghost" type="button" id="copyBtn">Copy</button><button class="btn ghost" type="button" id="dlBtn">Download .txt</button><button class="btn ghost" type="button" id="printBtn">Print / save PDF</button></div>';
     h += '<p class="muted small">Where to send: ' + WHERE[c.type === "life" ? "health" : c.type] + "</p>";
     $("result").innerHTML = h; $("result").hidden = false; $("outcome").hidden = false;
 
@@ -524,6 +603,11 @@
       });
     });
     $("copyBtn").onclick = function () { out.select(); try { navigator.clipboard.writeText(out.value); } catch (e) { document.execCommand("copy"); } $("copyBtn").textContent = "Copied"; setTimeout(function () { $("copyBtn").textContent = "Copy"; }, 1500); };
+    $("shareBtn").onclick = function () {
+      var t = out.value;
+      if (navigator.share) { navigator.share({ title: "ClaimShield – " + L[cur][0], text: t }).then(function () { track("cs-share-letter"); }).catch(function () {}); }
+      else { location.href = "mailto:?subject=" + encodeURIComponent(L[cur][0]) + "&body=" + encodeURIComponent(t.slice(0, 1800)); }
+    };
     $("dlBtn").onclick = function () { download("claimshield-" + slug(L[cur][0]) + ".txt", out.value); };
     $("printBtn").onclick = function () { var w = window.open("", "_blank"); if (!w) return; w.document.write("<pre style='white-space:pre-wrap;font:14px/1.5 Georgia,serif;max-width:700px;margin:40px auto'>" + esc(out.value) + "</pre>"); w.document.close(); w.print(); };
     $("icsBtn").onclick = function () { download("claimshield-reminders.ics", ics(c), "text/calendar"); track("cs-reminders"); };
@@ -531,6 +615,7 @@
     save(c, ev.level);
     track("cs-check/" + c.type + "/" + c.reason + "/" + ev.level);
     $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+    setTimeout(installBar, 4000);
   }
 
   /* ---------- save on device + outcome ---------- */
@@ -561,6 +646,53 @@
     track("cs-outcome/" + c.type + "/" + slug(c.insurer || c.bank || c.lender || "na") + "/" + c.reason + "/" + stage + "/" + res);
     $("oNote").textContent = "Thank you. Only these four words were counted – insurer, reason, stage and result – with no name, number or document. Once enough people report, the results appear on the Outcomes page.";
     $("outcomeBtn").disabled = true;
+  }
+
+  /* ---------- app mode, shared files, privacy controls ---------- */
+  var deferred = null;
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferred = e; });
+  window.addEventListener("appinstalled", function () { track("cs-pwa-installed"); var b = $("cs-install"); if (b) b.remove(); });
+  function standalone() { return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone; }
+  function installBar() {
+    try { if ($("cs-install") || standalone() || localStorage.getItem("cs-noinstall")) return; } catch (e) { return; }
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    if (!deferred && !ios) return;
+    var b = document.createElement("div"); b.id = "cs-install"; b.className = "installbar"; b.setAttribute("role", "dialog");
+    b.innerHTML = deferred ? '<span><b>Add ClaimShield to your home screen.</b> Opens like an app, works offline, and your case stays on this phone.</span><button class="btn" id="cs-inst" type="button">Install</button><button class="x" id="cs-x" type="button" aria-label="Close">×</button>'
+      : '<span><b>Keep it handy:</b> tap <b>Share</b> ⬆︎ then <b>Add to Home Screen</b>. Works offline; your case stays on this phone.</span><button class="x" id="cs-x" type="button" aria-label="Close">×</button>';
+    document.body.appendChild(b);
+    if (deferred) $("cs-inst").onclick = function () { track("cs-pwa-install-click"); deferred.prompt(); deferred = null; b.remove(); };
+    $("cs-x").onclick = function () { try { localStorage.setItem("cs-noinstall", "1"); } catch (e) {} b.remove(); };
+  }
+  function wipe() {
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    if (window.caches) caches.delete("cs-share");
+    document.querySelectorAll("#checker input, #checker textarea").forEach(function (e) { if (e.type === "radio") e.checked = false; else if (e.type !== "file") e.value = ""; else e.value = null; });
+    $("result").hidden = true; $("resumeNote").hidden = true; $("outcome").hidden = true;
+    setType("health", false); note("Everything saved on this device has been deleted.");
+    track("cs-wipe");
+  }
+  function mobileInit() {
+    document.querySelectorAll(".wipe").forEach(function (b) { b.addEventListener("click", wipe); });
+    var h = location.hash;
+    if (h.indexOf("#t=") === 0) {
+      try { $("letterText").value = decodeURIComponent(h.slice(3)); } catch (e) {}
+      history.replaceState(null, "", location.pathname + "#check");
+      setTimeout(function () { detectAll(true); $("checker").scrollIntoView(); }, 50);
+      track("cs-share-text");
+    }
+    if (/shared=1/.test(location.search) && window.caches) {
+      caches.open("cs-share").then(function (c) { return c.match(new Request(new URL("__shared/0", ROOT).href)).then(function (r) {
+        if (!r) return; return r.blob().then(function (b) {
+          caches.delete("cs-share"); $("checker").scrollIntoView();
+          if (/^text\//.test(b.type)) return b.text().then(function (t) { track("cs-share-text"); $("letterText").value = t; detectAll(true); });
+          track("cs-share-file"); readFile(new File([b], /pdf/.test(b.type) ? "shared.pdf" : "shared.jpg", { type: b.type }));
+        });
+      }); });
+    }
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+      window.addEventListener("load", function () { navigator.serviceWorker.register(ROOT + "sw.js").catch(function () {}); });
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
