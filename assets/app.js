@@ -164,13 +164,13 @@
     pf: /\b(uan|epfo|epf|provident fund|pf claim|pf withdrawal|form[- ]?(19|31|10c|10d|13)|date of exit|member id)\b/g,
     pay: /\b(upi|imps|neft|atm|utr|rrn|debited|txn|transaction (failed|declined|pending)|vpa|@ok|@ybl|@paytm)\b/g,
     credit: /\b(cibil|credit report|credit score|experian|equifax|crif|dpd|credit information)\b/g,
-    life: /\b(death claim|life assured|life insurance|lic of india|nominee|section 45|deceased)\b/g,
-    health: /\b(hospital|hospitali[sz]ation|cashless|tpa|pre-existing|room rent|mediclaim|health insurance|admission|discharge|repudiat)\w*/g
+    life: /\b(death|life assured|life insurance|lic|nominee|section 45|deceased|term plan)\b/g,
+    health: /\b(hospital|hospitali[sz]ation|cashless|tpa|pre-existing|room rent|mediclaim|health insurance|admission|discharge|ailment|treatment)\w*/g
   };
   function detectType(t) {
-    var best = "", n = 0;
-    Object.keys(TYPE_KW).forEach(function (k) { var m = t.match(TYPE_KW[k]); var c = m ? m.length : 0; if (c > n) { n = c; best = k; } });
-    return best;
+    var best = "", n = 0, cnt = {};
+    Object.keys(TYPE_KW).forEach(function (k) { var m = t.match(TYPE_KW[k]); var c = m ? m.length : 0; cnt[k] = c; if (c > n) { n = c; best = k; } });
+    return cnt[TYPE] > 0 ? TYPE : best; /* never override a type the text also fits */
   }
   function isoDate(t) {
     var M = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
