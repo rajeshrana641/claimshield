@@ -5,7 +5,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 28'%3E%3Cpath d='M13 1 2 5v8c0 7 4.7 12.2 11 14 6.3-1.8 11-7 11-14V5L13 1z' fill='%2312806a'/%3E%3C/svg%3E">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://gc.zgo.at 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://passportphotorr.goatcounter.com; img-src 'self' data: blob: https://passportphotorr.goatcounter.com; style-src 'self' 'unsafe-inline'; font-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"><meta name="referrer" content="no-referrer">
 <link rel="manifest" href="/claimshield/manifest.webmanifest"><link rel="apple-touch-icon" href="/claimshield/assets/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="/claimshield/assets/style.css?v=d0d1fd6a"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ClaimShield", "url": "https://rajeshrana641.github.io/claimshield/", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "INR"}}</script>
+<link rel="stylesheet" href="/claimshield/assets/style.css?v=658335af"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "ClaimShield", "url": "https://rajeshrana641.github.io/claimshield/", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "INR"}}</script>
 </head><body>
 <header class="top"><div class="wrap"><a class="logo" href="/claimshield/"><svg width="26" height="28" viewBox="0 0 26 28" aria-hidden="true"><path d="M13 1 2 5v8c0 7 4.7 12.2 11 14 6.3-1.8 11-7 11-14V5L13 1z" fill="#12806a"/><path d="m8 14 3.5 3.5L18.5 10" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>ClaimShield</a>
 <nav><a href="/claimshield/#check">Check my case</a><a href="/claimshield/reasons/">Problems</a><a href="/claimshield/guides/insurance-ombudsman-complaint/">Ombudsman</a><a href="/claimshield/outcomes/">Outcomes</a></nav></div></header>
@@ -13,11 +13,11 @@
 <p>Health and life insurance, PF, failed UPI/ATM payments and CIBIL errors. Answer a few questions, see if the rules are on your side and what you're owed, and get ready-to-send letters.</p>
 <ul class="pills"><li>Free</li><li>No sign-up</li><li>Nothing uploaded – works offline</li><li>Reads photos & PDFs on your phone</li><li>Every rule linked to its source</li></ul></div></section><main><div class="wrap"><section class="card lift" id="checker"><a id="check"></a><h2>Check my case</h2>
 <p class="note" id="resumeNote" hidden>Welcome back. Your last case was restored from this device. <button type="button" class="linkbtn wipe">Delete it</button></p>
-<div class="step"><span>1</span>What is it about?</div>
+<div class="step"><span class="num"></span>What is it about?</div>
 <div class="choices"><label><input type="radio" name="ctype" value="health"> Health insurance claim</label><label><input type="radio" name="ctype" value="life"> Life insurance claim</label><label><input type="radio" name="ctype" value="pf"> PF / EPF claim</label><label><input type="radio" name="ctype" value="pay"> Failed UPI / ATM / card payment</label><label><input type="radio" name="ctype" value="credit"> Wrong credit report (CIBIL)</label></div>
-<div data-type="health"><div class="step"><span>2</span>What happened?</div>
+<div data-type="health"><div class="step"><span class="num"></span>What happened?</div>
 <div class="choices"><label><input type="radio" name="situation" value="rejected"> Claim rejected</label><label><input type="radio" name="situation" value="partial"> Partly paid</label><label><input type="radio" name="situation" value="cashless"> Cashless denied</label><label><input type="radio" name="situation" value="pending"> No decision yet</label></div></div>
-<div data-next><div class="step"><span>2</span>Show us the letter or SMS <span class="muted small" style="font-weight:400">(optional)</span></div>
+<div data-next><div class="step"><span class="num"></span>Show us the letter or SMS <span class="muted small" style="font-weight:400">(optional)</span></div>
 <label class="filepick" for="letterFile"><span class="fp-ic" aria-hidden="true">📷</span><span><b>Add a photo, screenshot or PDF</b><br><span class="muted small">Read on your phone – never uploaded</span></span></label>
 <input type="file" id="letterFile" accept="application/pdf,image/*" class="sr">
 <label for="letterText">…or paste the text</label>
@@ -26,7 +26,7 @@
 <div class="grid"><div data-type="health life"><label for="insurer">Insurer</label><select id="insurer"><option value="">Choose…</option></select></div>
 <div><label for="reason">What went wrong</label><select id="reason"><option value="">Choose…</option></select></div></div>
 <div data-type="health life"><label>Does the letter quote a specific policy clause or exclusion number?</label><div class="choices"><label><input type="radio" name="clause" value="yes"> Yes</label><label><input type="radio" name="clause" value="no"> No</label><label><input type="radio" name="clause" value="notsure"> Not sure</label></div></div>
-<div class="step"><span>3</span>Dates and amounts</div>
+<div class="step"><span class="num"></span>Dates and amounts</div>
 <div class="grid" data-type="health"><div><label for="firstDate">When did your continuous cover start?</label><input type="date" id="firstDate"><p class="hint">The first policy without a break, including an old insurer if you ported.</p></div>
 <div><label for="admDate">Admission date</label><input type="date" id="admDate"></div>
 <div><label for="decDate">Date of the rejection / settlement letter</label><input type="date" id="decDate"></div>
@@ -42,7 +42,7 @@
 <div><label for="txnRef">Transaction reference (UTR/RRN)</label><input type="text" id="txnRef"></div></div>
 <div class="grid" data-type="credit"><div><label for="dispDate">Date you raised the dispute</label><input type="date" id="dispDate"></div><div><label for="fixDate">Date it was corrected (blank if not yet)</label><input type="date" id="fixDate"></div>
 <div><label for="lender">Lender (bank / NBFC / card)</label><input type="text" id="lender"></div></div>
-<div data-type="health"><div class="step"><span>4</span>A few questions about this reason</div>
+<div data-type="health"><div class="step"><span class="num"></span>A few questions about this reason</div>
 <div data-for="ped"><label>Did you declare this condition when buying the policy?</label><div class="choices"><label><input type="radio" name="pedDisclosed" value="yes"> Yes</label><label><input type="radio" name="pedDisclosed" value="no"> No</label><label><input type="radio" name="pedDisclosed" value="notsure"> Not sure</label></div>
 <label>When was it first diagnosed or treated?</label><div class="choices"><label><input type="radio" name="pedWhen" value="within36"> Within 36 months before the policy</label><label><input type="radio" name="pedWhen" value="before36"> More than 36 months before</label><label><input type="radio" name="pedWhen" value="never"> Never before the policy</label><label><input type="radio" name="pedWhen" value="notsure"> Not sure</label></div>
 <label for="pedMonths">PED waiting period in your policy (months)</label><input type="number" id="pedMonths" placeholder="36" min="0" max="60"></div>
