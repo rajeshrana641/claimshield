@@ -15,9 +15,20 @@
   ];
   var LEVEL = { strong: "Strong case", fair: "Fair chance", fix: "Fixable", uphill: "Uphill", wait: "Not due yet", none: "Nothing owed" };
   function track(p) { try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: p, title: p, event: true }); } catch (e) {} }
-  function load() { try { var l = JSON.parse(localStorage.getItem(CASES) || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+  /* saved data can be old, partial or damaged (other tabs, backups, browser tools): keep what's usable, never crash */
+  function clean(c) {
+    if (!c || typeof c !== "object" || !c.id || !c.type) return null;
+    var now = Date.now();
+    c.id = String(c.id); c.title = String(c.title || "Saved case"); c.who = c.who ? String(c.who) : "";
+    c.created = isFinite(+c.created) && +c.created > 0 ? +c.created : now; c.updated = isFinite(+c.updated) && +c.updated > 0 ? +c.updated : c.created;
+    c.status = STATUS.some(function (x) { return x[0] === c.status; }) ? c.status : "notsent";
+    c.note = typeof c.note === "string" ? c.note : "";
+    c.tl = (Array.isArray(c.tl) ? c.tl : []).filter(function (x) { return x && typeof x.d === "string" && parse(x.d); }).map(function (x) { return { d: x.d, t: String(x.t || ""), from: x.from }; });
+    return c;
+  }
+  function load() { try { var l = JSON.parse(localStorage.getItem(CASES) || "[]"); return Array.isArray(l) ? l.map(clean).filter(Boolean) : []; } catch (e) { return []; } }
   function store(l) { try { localStorage.setItem(CASES, JSON.stringify(l)); return true; } catch (e) { return false; } }
-  function parse(s) { var d = new Date(s + "T00:00:00"); return isNaN(d) ? null : d; }
+  function parse(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); if (!m) return null; var d = new Date(+m[1], +m[2] - 1, +m[3]); return d.getMonth() === +m[2] - 1 ? d : null; }
   function fmt(d) { return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }); }
   function today() { var t = new Date(); t.setHours(0, 0, 0, 0); return t; }
   function done(c) { return c.status === "won" || c.status === "closed"; }
@@ -84,7 +95,7 @@
     load().filter(function (c) { return !done(c); }).forEach(function (c) {
       (c.tl || []).forEach(function (x, i) {
         var d = parse(x.d); if (!d || d < t) return;
-        var ds = x.d.replace(/-/g, ""), de = new Date(d.getTime() + DAY), dn = de.getFullYear() + ("0" + (de.getMonth() + 1)).slice(-2) + ("0" + de.getDate()).slice(-2);
+        var ds = x.d.replace(/-/g, ""), de = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1), dn = de.getFullYear() + ("0" + (de.getMonth() + 1)).slice(-2) + ("0" + de.getDate()).slice(-2);
         var txt = function (s) { return String(s).replace(/[\\;,]/g, function (m) { return "\\" + m; }).replace(/\n/g, "\\n"); };
         ev.push(["BEGIN:VEVENT", "UID:" + c.id + "-" + i + "@atkapaisa.com", "DTSTAMP:" + stamp, "DTSTART;VALUE=DATE:" + ds, "DTEND;VALUE=DATE:" + dn,
           "SUMMARY:" + txt("AtkaPaisa: " + c.title + (c.who ? " (" + c.who + ")" : "")), "DESCRIPTION:" + txt(x.t + "\nOpen My cases: https://atkapaisa.com/cases/"),
@@ -113,7 +124,7 @@
         try {
           var inc = JSON.parse(r.result); if (!Array.isArray(inc)) throw 0;
           var l = load(), ids = {}; l.forEach(function (c) { ids[c.id] = 1; });
-          var add = inc.filter(function (c) { return c && c.id && c.type && Array.isArray(c.tl) && !ids[c.id]; });
+          var add = inc.map(clean).filter(function (c) { return c && !ids[c.id]; });
           store(add.concat(l)); $("casesMsg").textContent = add.length + " case(s) added."; render();
         } catch (x) { $("casesMsg").textContent = "That file isn't an AtkaPaisa cases file."; }
         e.target.value = "";

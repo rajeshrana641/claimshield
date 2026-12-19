@@ -65,7 +65,7 @@
       { id: "kfs", re: /key\s+facts?\s+statement|\bkfs\b|annual\s+percentage\s+rate|\bapr\b/i, level: "good", t: "Key Facts Statement / APR", d: "The KFS shows the all-in yearly cost (APR). Fees not listed in it can't be charged later without your consent.", act: "Compare the APR – not just the interest rate – across lenders.", s: "kfs" },
       { id: "nokfs", absent: /key\s+facts?\s+statement|\bkfs\b|annual\s+percentage\s+rate|\bapr\b/i, level: "watch", t: "No Key Facts Statement found", d: "Retail and small-business term loans from 1 Oct 2024 must come with a KFS showing the APR. It may be a separate document.", act: "Ask for the KFS before you sign – any fee not in it can't be charged without your consent.", s: "kfs" },
       { id: "float", re: /floating|external\s+benchmark|repo\s+(rate|linked)|\bmclr\b|\brllr\b|\bebl?r\b/i, level: "watch", t: "Floating rate", d: "Your rate moves with a benchmark. The lender must explain at sanction how changes affect EMI and tenure, tell you immediately when they rise, and not let the loan grow (negative amortisation).", act: "Ask how many times you can switch to a fixed rate, and at what cost.", s: "reset" },
-      { id: "flat", re: /flat\s+(rate|interest)|interest\s+on\s+(the\s+)?(original|full)\s+(loan|principal)/i, level: "red", t: "Flat interest rate", d: "A flat rate charges interest on the full loan for the whole term – the real cost is close to double the quoted rate.", act: "Ask for the APR in the KFS and compare.", s: "kfs" },
+      { id: "flat", re: /flat\s+(rate|interest|basis|method)|\d+(\.\d+)?\s*%\s*(p\.?\s?a\.?\s*)?flat\b|interest\s+on\s+(the\s+)?(original|full)\s+(loan|principal)/i, level: "red", t: "Flat interest rate", d: "A flat rate charges interest on the full loan for the whole term – the real cost is close to double the quoted rate.", act: "Ask for the APR in the KFS and compare.", s: "kfs" },
       { id: "ins", re: /(insurance|credit\s+(life|shield)|loan\s+(protect|cover|suraksha))[^.]{0,80}(premium|financed|added|included|deducted|mandatory|compulsory)/i, level: "watch", t: "Insurance bundled with the loan", d: "An insurance premium is being added to or deducted from the loan. You pay interest on it too.", act: "Ask whether it's optional and whether you can use your own policy." },
       { id: "bounce", re: /bounce|dishono(u)?r|(nach|ecs|mandate)\s+(return|reject|fail)/i, level: "watch", t: "Bounce / dishonour charges", d: "A fee every time an EMI auto-debit fails – it can add up fast.", act: "Check the amount and keep a buffer in the EMI account." },
       { id: "setoff", re: /set[- ]?off|right\s+of\s+lien|general\s+lien|lien\s+on\s+(all|any)|combine\s+(all\s+)?accounts|appropriat\w+\s+(any\s+)?(money|deposit|balance)/i, level: "watch", t: "Right to take money from your other accounts", d: "The lender can use money in your other accounts or deposits with it to recover dues.", act: "Know this before keeping your salary or savings with the same lender." },
@@ -166,16 +166,21 @@
     var s = t.slice(a, b).replace(/\s+/g, " ").trim();
     return (a > 0 ? "…" : "") + s + (b < t.length ? "…" : "");
   }
+  /* the period nearest the keyword in the same sentence – before it ("48 months for pre-existing diseases") or after it */
   function monthsNear(t, m) {
-    var win = t.slice(m.index, m.index + 260), mm = win.match(/(\d{1,3})\s*(?:\(\w+\)\s*)?(months|month|years|year|yrs)/i);
-    if (!mm) return null;
-    var n = +mm[1]; return /year|yr/i.test(mm[2]) ? n * 12 : n;
+    var st = sentenceAt(t, m.index), off = Math.max(0, t.indexOf(st)), rx = /(\d{1,3})\s*(?:\(\w+\)\s*)?(months|month|years|year|yrs)\b/gi, x, best = null, dist = 1e9;
+    while ((x = rx.exec(st)) !== null) { var dd = Math.abs(off + x.index - m.index); if (dd < dist) { dist = dd; best = x; } }
+    if (!best) { var win = t.slice(m.index, m.index + 260).match(/(\d{1,3})\s*(?:\(\w+\)\s*)?(months|month|years|year|yrs)/i); best = win; }
+    if (!best) return null;
+    var n = +best[1]; return /year|yr/i.test(best[2]) ? n * 12 : n;
   }
   var NEG_BEFORE = /(\bno\b|\bnil\b|\bnot\b|\bwithout\b|\bzero\b|\bnone\b|\bwaived?\b|\bexempt(?:ed)?\s+from\b|\bfree\s+of\b|n't\b)[^.;\n]{0,25}$/i;
   var NEG_AFTER = /^[^.;\n]{0,40}?(\bnot\s+applicable\b|\bn\.?\s?a\.?(?=\s|$|[.,;])|\bnil\b|\bwaived\b|\bshall\s+not\s+apply|\bdoes\s+not\s+apply|\bwill\s+not\s+apply|\bnot\s+apply|:\s*(?:no|none|nil|0\s*%)\b|\b0\s*%|\bzero\b|\bno\s+(?:limit|cap|restriction)s?\b)/i;
   function negated(t, m) {
     var before = t.slice(Math.max(0, m.index - 40), m.index), after = t.slice(m.index + m[0].length, m.index + m[0].length + 60);
-    return NEG_BEFORE.test(before) || NEG_AFTER.test(after);
+    /* "Part-prepayment is allowed without any penalty": the negation sits inside the matched phrase */
+    var inner = m[0].length > 25 && /\b(without|nil|zero|free of|waived|no (penalty|charge|fee)s?|not (charge|levi)\w*)\b/i.test(m[0]);
+    return inner || NEG_BEFORE.test(before) || NEG_AFTER.test(after);
   }
   /* Exceptions: "No room-rent limit for shared rooms, but private rooms are capped at ₹2,000". Words like but / except / unless always
      make a clause conditional; "subject to" and "provided that" only when a real limit follows (not "subject to the policy terms"). */

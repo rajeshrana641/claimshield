@@ -47,6 +47,7 @@ CS.SOURCES = {
   wages45: { t: "Code on Wages, 2019 (India Code) – s.45: claim by the employee, compensation up to ten times, three-year limit", u: "https://www.indiacode.nic.in/bitstream/123456789/15793/1/aA2019-29.pdf" },
   wagesParts: { t: "JSA (via ET) – which parts of the F&F count as 'wages' for the two-day rule", u: "https://www.jsalaw.com/?p=55692" },
   gratuity: { t: "Code on Social Security, 2020 (India Code) – ss.53–58: gratuity, 30-day payment, interest on delay", u: "https://www.indiacode.nic.in/bitstream/123456789/16823/1/aA2020-36.pdf" },
+  gratuity240: { t: "Code on Social Security, 2020 – s.54 continuous service (240 days); High Courts have counted 4 years + 240 days as 5 years", u: "https://www.taxaj.com/learn/gratuity-eligibility-5-years-rules/" },
   gratuityCap: { t: "Ministry of Labour – FAQs on Labour Codes: maximum gratuity as notified, currently ₹20 lakh", u: "https://labour.gov.in/en/faqs-labour-codes" },
   gratuityLKS: { t: "Lakshmikumaran & Sridharan – gratuity under the Code on Social Security (5 years / 1 year fixed-term, ₹20 lakh ceiling)", u: "https://employmentlaw.lkslaw.com/gratuity-guide-2025" },
   rbiGold: { t: "RBI (Lending Against Gold and Silver Collateral) Directions, 2025 – return pledged gold same day, at most 7 working days; ₹5,000/day for delay", u: "https://rbi.org.in/Scripts/NotificationUser.aspx?Id=12859&Mode=0" },
@@ -96,7 +97,7 @@ CS.REASONS_BY_TYPE = {
 };
 Object.assign(CS.REASONS, {
   t_late: { name: "Train running 3+ hours late – I don't want to travel", kw: ["late", "delay", "running late", "3 hours", "three hours"] },
-  t_cancelled: { name: "Train cancelled – refund not received", kw: ["train cancelled", "cancelled train", "cancellation of train"] },
+  t_cancelled: { name: "Train cancelled – refund not received", kw: ["train cancelled", "cancelled train", "cancellation of train", "is cancelled", "has been cancelled", "stands cancelled", "canceled"] },
   t_connect: { name: "Missed my connecting train because the first one was late", kw: ["connecting", "connection", "missed train"] },
   t_ac: { name: "AC didn't work during the journey", kw: ["ac fail", "ac not working", "air condition", "ac failure"] },
   t_lower: { name: "Put in a lower class / no berth in my class", kw: ["lower class", "downgrade", "no berth", "no room", "coach not attached"] },

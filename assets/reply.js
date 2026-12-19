@@ -5,7 +5,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (ch) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]; }); };
   var DAY = 864e5, CASES = "atkapaisa-cases";
-  var addDays = function (d, n) { return new Date(d.getTime() + n * DAY); };
+  var addDays = function (d, n) { var x = new Date(d.getTime()); x.setDate(x.getDate() + n); return x; };
   var addYear = function (d) { var x = new Date(d.getTime()); x.setFullYear(x.getFullYear() + 1); return x; };
   var fmt = function (d) { return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }); };
   var parse = function (s) { if (!s) return null; var d = new Date(s + "T00:00:00"); return isNaN(d) ? null : d; };
@@ -116,7 +116,7 @@
     } else if (kind === "notpaid") { canEscalate = true; nextStep = "The money still isn't with you, so the problem isn't solved. Ask them in writing for a date, and escalate if there's no fix."; }
     else if (kind === "none") {
       if (!o.complained) nextStep = "Enter the date you complained to see when you can escalate.";
-      else if (today < opens) nextStep = "Wait until " + fmt(opens) + " (" + Math.ceil((opens - today) / DAY) + " day(s)). If there's still no reply then, you can escalate.";
+      else if (today < opens) nextStep = "Wait until " + fmt(opens) + " (" + Math.round((opens - today) / DAY) + " day(s)). If there's still no reply then, you can escalate.";
       else { canEscalate = true; nextStep = "It's been more than " + wait + " days without a reply, so you can escalate now."; }
     } else { canEscalate = true; nextStep = kind === "holding" ? "A holding reply doesn't stop the clock. If there's no real decision within " + wait + " days of your complaint, you can escalate." : "You can escalate now."; }
 
@@ -158,7 +158,7 @@
 
   /* ---------- page ---------- */
   var current = null;
-  function loadCase(id) { try { return (JSON.parse(localStorage.getItem(CASES) || "[]") || []).filter(function (c) { return c.id === id; })[0] || null; } catch (e) { return null; } }
+  function loadCase(id) { try { var l = JSON.parse(localStorage.getItem(CASES) || "[]"); return (Array.isArray(l) ? l : []).filter(function (c) { return c && c.id === id; })[0] || null; } catch (e) { return null; } }
   function readForm() {
     var none = $("rcNoReply").checked;
     return { type: $("rcType").value, who: $("rcWho").value.trim(), ref: $("rcRef").value.trim(), complained: parse($("rcComplained").value),
@@ -176,7 +176,7 @@
     if (a.canEscalate) h += "<p>Escalate to <b>" + esc(r.body) + "</b>" + (r.url ? ' – <a href="' + r.url + '" target="_blank" rel="noopener">' + esc(r.url.replace(/^https:\/\/|\/$/g, "")) + "</a>" : "") + ". " + r.also + (r.guide ? ' <a href="' + r.guide + '">How it works →</a>' : "") + "</p>";
     if (a.deadline) h += '<p class="cs-next' + (a.deadline.d < new Date() ? " over" : "") + '"><b>' + fmt(a.deadline.d) + ":</b> " + esc(a.deadline.t) + "</p>";
     if (a.canEscalate) {
-      h += '<h3>Draft for your escalation</h3><p class="muted small">Edit the parts in square brackets. Nothing here leaves your device.</p><textarea id="rcDraft" rows="12">' + esc(escalationText(o, a)) + "</textarea>";
+      h += '<h3>Draft for your escalation</h3><p class="muted small">Edit the parts in square brackets. Nothing here leaves your device.</p><textarea id="rcDraft" rows="12" aria-label="Draft escalation – edit before sending">' + esc(escalationText(o, a)) + "</textarea>";
       h += '<div class="row"><button class="btn ghost" type="button" id="rcCopy">Copy</button></div>';
     }
     if (current && a.kind === "paid") h += '<p><label class="chk"><input type="checkbox" id="rcGot"> I checked my statement – the full amount has arrived</label></p>';
@@ -188,8 +188,9 @@
     var sv = $("rcSave"); if (sv) sv.onclick = function () {
       try {
         var list = JSON.parse(localStorage.getItem(CASES) || "[]");
+        if (!Array.isArray(list)) list = [];
         list.forEach(function (c) {
-          if (c.id !== current.id) return;
+          if (!c || c.id !== current.id) return;
           var got = $("rcGot") && $("rcGot").checked;
           c.status = got ? "won" : a.canEscalate || a.kind === "paid" ? "replied" : c.status === "notsent" ? "waiting" : c.status;
           var line = (o.noReply ? "No reply" : "Reply" + (o.replied ? " " + fmt(o.replied) : "")) + ": " + k[0] + ".";
