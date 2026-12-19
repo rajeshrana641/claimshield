@@ -106,7 +106,7 @@ ol.steps{padding-left:18px;margin:0;font-size:14.5px;color:var(--ink2)}ol.steps 
 ul.links{list-style:none;padding:0;margin:0}ul.links li{border-top:1px solid var(--line)}ul.links li:first-child{border-top:0}
 ul.links a{display:block;padding:8px 0;text-decoration:none;font-weight:500;font-size:14.5px}ul.links a:hover{text-decoration:underline}
 .cta-side{background:var(--ink);color:#fff;border:0}.cta-side p{color:#d6deee;font-size:14.5px;margin:6px 0 12px}.cta-side .btn{background:#fff;color:var(--ink);width:100%;text-align:center}
-.choices.types{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.choices.types{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
 .choices.types label{flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:14px 8px;gap:6px;font-weight:600;font-size:14.5px;min-height:96px;position:relative}
 .choices.types input{position:absolute;opacity:0}
 .choices.types .ti{font-size:26px;line-height:1}

@@ -30,6 +30,15 @@ CS.SOURCES = {
   rbiTat: { t: "RBI circular – TAT and ₹100/day compensation for failed transactions", u: "https://rbi.org.in/Scripts/NotificationUser.aspx?Id=11693&Mode=0" },
   rbiIos: { t: "RBI – Integrated Ombudsman Scheme 2026 FAQ (cms.rbi.org.in, 90-day limit)", u: "https://rbi.org.in/Scripts/FAQDisplay.aspx?Id=153" },
   rbiIos2: { t: "Bank of America India – RB-IOS 2026 salient features (30 days, then 90 days)", u: "https://business.bofa.com/content/dam/flagship/in/en/regulatory-legal-and-policy-documents/Salient-features-and-Integrated-Ombudsman-Scheme-2026.pdf" },
+  wages17: { t: "Code on Wages, 2019 (India Code) – s.17(2): wages on resignation/removal within two working days; s.45 claims", u: "https://www.indiacode.nic.in/bitstream/123456789/15793/1/aA2019-29.pdf" },
+  wagesLL: { t: "LiveLaw – Two working days: Code on Wages and the employee's final settlement (in force 21 Nov 2025)", u: "https://www.livelaw.in/articles/two-working-days-code-wages-employee-final-settlement-552780" },
+  wagesAll: { t: "PIB – Code on Wages: timely payment now applies to all employees irrespective of wage ceiling", u: "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/nov/doc20251123703501.pdf" },
+  wages45: { t: "Code on Wages s.45 – claim by the employee, compensation up to ten times, three-year limit", u: "https://future.indiankanoon.org/doc/138728918/" },
+  wagesParts: { t: "JSA (via ET) – which parts of the F&F count as 'wages' for the two-day rule", u: "https://www.jsalaw.com/?p=55692" },
+  gratuity: { t: "Code on Social Security, 2020 (India Code) – ss.53–58: gratuity, 30-day payment, interest on delay", u: "https://www.indiacode.nic.in/bitstream/123456789/16823/1/aA2020-36.pdf" },
+  gratuityLKS: { t: "Lakshmikumaran & Sridharan – gratuity under the Code on Social Security (5 years / 1 year fixed-term, ₹20 lakh ceiling)", u: "https://employmentlaw.lkslaw.com/gratuity-guide-2025" },
+  rbiDocs: { t: "RBI circular (13 Sep 2023) – release property documents within 30 days of loan closure, ₹5,000/day compensation", u: "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12535&Mode=0" },
+  rbiOmbReport: { t: "Moneylife – RBI Ombudsman report 2025-26: loan closure, NOC and recovery after repayment", u: "https://www.moneylife.in/article/digital-payment-failures-and-loan-closure-woes-drive-rbi-ombudsman-complaints-to-368-lakh/82351.html" },
   rbiCredit: { t: "RBI – ₹100/day compensation for delayed credit information correction", u: "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12554&Mode=0" },
   cibilComp: { t: "TransUnion CIBIL – compensation framework", u: "https://www.cibil.com/framework-for-compensation" },
   sec45: { t: "ICICI Prudential – text of Section 45, Insurance Act (3-year rule)", u: "https://campaign.iciciprulife.com/public/pdf/Section_45_Incontestability.pdf" },
@@ -67,7 +76,9 @@ CS.REASONS_BY_TYPE = {
   life: ["l_nondisc", "l_fraud", "l_lapse", "l_delay", "l_other"],
   pf: ["p_kyc", "p_bank", "p_exit", "p_elig", "p_delay", "p_other"],
   pay: ["y_atm", "y_upi", "y_merchant"],
-  credit: ["c_closed", "c_late", "c_notmine", "c_other"]
+  credit: ["c_closed", "c_late", "c_notmine", "c_other"],
+  job: ["j_ff", "j_short", "j_gratuity"],
+  loan: ["n_docs", "n_noc", "n_recovery"]
 };
 Object.assign(CS.REASONS, {
   l_nondisc: { name: "Non-disclosure / misstatement in proposal", kw: ["non-disclosure", "non disclosure", "suppression", "concealment", "misstatement", "material fact"] },
@@ -87,6 +98,12 @@ Object.assign(CS.REASONS, {
   c_closed: { name: "Closed / paid loan still shown open or overdue", kw: [] },
   c_late: { name: "Wrong late payment (DPD) or settled status", kw: [] },
   c_notmine: { name: "Loan or card that isn't mine", kw: [] },
-  c_other: { name: "Other error in my credit report", kw: [] }
+  c_other: { name: "Other error in my credit report", kw: [] },
+  j_ff: { name: "Final salary / full and final (F&F) not paid", kw: ["full and final", "f&f", "fnf", "final settlement", "last salary", "not paid"] },
+  j_short: { name: "F&F paid, but less / unexplained deductions", kw: ["deduct", "recovery", "notice pay", "shortfall", "less"] },
+  j_gratuity: { name: "Gratuity not paid", kw: ["gratuity"] },
+  n_docs: { name: "Property / vehicle papers not returned after closing the loan", kw: ["title deed", "sale deed", "original documents", "property papers", "form 35", "hypothecation", "documents"] },
+  n_noc: { name: "No NOC / closure letter after full repayment", kw: ["noc", "no objection", "closure letter", "no dues"] },
+  n_recovery: { name: "Still getting recovery calls / EMI debits after closing", kw: ["recovery", "overdue", "emi", "bounce", "agent"] }
 });
-CS.TYPE_LABEL = { health: "Health insurance", life: "Life insurance", pf: "PF / EPF", pay: "Failed UPI / ATM / card", credit: "Credit report (CIBIL)" };
+CS.TYPE_LABEL = { health: "Health insurance", life: "Life insurance", pf: "PF / EPF", pay: "Failed UPI / ATM / card", credit: "Credit report (CIBIL)", job: "Salary / F&F after leaving a job", loan: "Loan closed – papers / NOC" };

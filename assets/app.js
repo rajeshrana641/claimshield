@@ -173,6 +173,8 @@
   var TYPE_KW = {
     pf: /\b(uan|epfo|epf|provident fund|pf claim|pf withdrawal|form[- ]?(19|31|10c|10d|13)|date of exit|member id)\b/g,
     pay: /\b(upi|imps|neft|atm|utr|rrn|debited|txn|transaction (failed|declined|pending)|vpa|@ok|@ybl|@paytm)\b/g,
+    job: /\b(full and final|f&f|fnf|final settlement|relieving|last working day|resign\w*|gratuity|notice period|leave encashment|salary not paid)\b/g,
+    loan: /\b(noc|no objection|no dues|foreclos\w*|loan closure|closed the loan|loan (is|was) closed|title deed|sale deed|original documents|hypothecation|form 35)\b/g,
     credit: /\b(cibil|credit report|credit score|experian|equifax|crif|dpd|credit information)\b/g,
     life: /\b(death|life assured|life insurance|lic|nominee|section 45|deceased|term plan)\b/g,
     health: /\b(hospital|hospitali[sz]ation|cashless|tpa|pre-existing|room rent|mediclaim|health insurance|admission|discharge|ailment|treatment)\w*/g
@@ -204,6 +206,8 @@
       showSpecific(); note("Looks like a failed payment. Check the date and amount below, then tap Check."); return;
     }
     if (TYPE === "credit") { note("Looks like a credit report problem. Pick what's wrong below."); return; }
+    if (TYPE === "job") { if (/gratuity/.test(lt)) $("reason").value = "j_gratuity"; else if (/deduct|recover|less/.test(lt)) $("reason").value = "j_short"; else $("reason").value = "j_ff"; fillIfEmpty("lastDay", isoDate(t)); showSpecific(); note("Looks like dues after leaving a job. Add your last working day below, then tap Check."); return; }
+    if (TYPE === "loan") { if (/recover|overdue|emi|bounce|agent/.test(lt)) $("reason").value = "n_recovery"; else if (/deed|original|papers|documents|hypothecation|form 35/.test(lt)) $("reason").value = "n_docs"; else $("reason").value = "n_noc"; showSpecific(); note("Looks like a closed-loan problem. Add the date you repaid it, then tap Check."); return; }
     if (TYPE === "pf") { var u = t.match(/\b(\d{12})\b/); if (u) fillIfEmpty("uan", u[1]); }
     detectFromText();
   }
@@ -473,7 +477,96 @@
     return e.done(late > 0 ? "strong" : "fair");
   }
 
+  /* ---------- salary / F&F after leaving a job ---------- */
+  var WAGE_CODE_START = new Date(2025, 10, 21);
+  function addWorkdays(d, n) { var x = new Date(d.getTime()); while (n > 0) { x = addDays(x, 1); var w = x.getDay(); if (w !== 0 && w !== 6) n--; } return x; }
+  function evalJob(c) {
+    var e = mk();
+    if (c.empType === "govt") {
+      e.bad("The wage-payment chapter of the Code on Wages doesn't apply to government establishments (section 25). Your service rules decide the timeline – use your department's grievance cell or pgportal.gov.in.", "wages17", 3);
+      e.gather.push("Your relieving / retirement order and the last pay slip");
+      return e.done("uphill");
+    }
+    if (!c.lastDay) { e.info("Enter your last working day to work out the deadline and how late the payment is.", "wages17"); e.gather.push("Resignation acceptance / relieving letter showing your last working day"); return e.done("fair"); }
+    var end = c.paidOn || c.today;
+    if (c.reason === "j_gratuity") {
+      var yrs = c.years, ft = c.fixedTerm === "yes", need = ft ? 1 : 5;
+      c.due = addDays(c.lastDay, 30);
+      if (yrs !== null && yrs < need) {
+        e.bad("Gratuity needs " + need + " year" + (need > 1 ? "s" : "") + " of continuous service" + (ft ? " for a fixed-term employee" : "") + " (the limit doesn't apply on death or disablement). You entered " + yrs + ".", "gratuityLKS", 4);
+        e.gather.push("Appointment letter and relieving letter showing your dates of service");
+        return e.done("uphill");
+      }
+      var full = yrs === null ? null : Math.floor(yrs) + (yrs - Math.floor(yrs) > 0.5 ? 1 : 0), est = (full && c.basic) ? Math.min(2000000, c.basic * 15 / 26 * full) : null;
+      var gl = Math.floor((end - c.due) / DAY);
+      if (gl > 0) e.good("Gratuity must be paid within 30 days of becoming payable (by " + fmt(c.due) + "). It's " + gl + " day(s) late" + (c.paidOn ? "" : " and still unpaid") + ", so simple interest is owed for the delay.", "gratuity", 5,
+        "My employment ended on " + fmt(c.lastDay) + " after " + (yrs !== null ? yrs + " years of " : "") + "continuous service. Under sections 53 and 56 of the Code on Social Security, 2020, gratuity was payable within 30 days, i.e. by " + fmt(c.due) + ". It " + (c.paidOn ? "was paid only on " + fmt(c.paidOn) : "has still not been paid") + ", a delay of " + gl + " day(s). I request " + (c.paidOn ? "" : "immediate payment of the gratuity and ") + "simple interest for the delay as the Code provides.");
+      else e.info("The employer has 30 days from your exit to pay gratuity – until " + fmt(c.due) + ". After that, interest is due.", "gratuity", "Please pay my gratuity by " + fmt(c.due) + ", within the 30 days the Code on Social Security, 2020 allows.");
+      if (est) e.info("Rough estimate: 15 days' wages for each completed year (a part-year over six months counts) = " + rupees(c.basic) + " × 15 ÷ 26 × " + full + " = " + rupees(est) + (est >= 2000000 ? " (capped at ₹20 lakh)" : "") + ". The new codes count more of your pay as wages, so the real figure can be higher.", "gratuityLKS",
+        "By my calculation the gratuity payable is about " + rupees(est) + " (15 days' wages × " + full + " completed years).");
+      e.gather.push("Appointment letter and relieving letter (your dates of service)", "Last 3 pay slips (basic + DA)", "Your written request for gratuity (email is fine)");
+      return e.done(gl > 0 ? "strong" : "fair");
+    }
+    c.due = addWorkdays(c.lastDay, 2);
+    var late = Math.floor((end - c.due) / DAY);
+    if (c.lastDay < WAGE_CODE_START) e.info("You left before 21 Nov 2025, when the two-day rule started. Older exits fall under the old law, so the deadline is less clear – the claim route below still works.", "wagesLL");
+    else if (late > 0) e.good("Since 21 Nov 2025, wages due when you resign or are removed must be paid within two working days (section 17(2), Code on Wages). Yours were due by about " + fmt(c.due) + " – " + late + " day(s) late" + (c.paidOn ? "" : " and still unpaid") + ".", "wagesLL", 5,
+      "My last working day was " + fmt(c.lastDay) + ". Under section 17(2) of the Code on Wages, 2019 (in force from 21 November 2025), the wages payable on resignation had to be paid within two working days, i.e. by " + fmt(c.due) + ". " + (c.paidOn ? "They were paid only on " + fmt(c.paidOn) : "They have still not been paid") + ", " + late + " day(s) late.");
+    else e.info("Your wages are due within two working days of your last day – about " + fmt(c.due) + ".", "wagesLL", "Please pay my final wages by " + fmt(c.due) + ", within the two working days required by section 17(2) of the Code on Wages, 2019.");
+    e.info("This applies to every employee, whatever the salary or designation – not only to workers.", "wagesAll");
+    e.info("If it isn't paid, you can file a claim yourself before the authority under section 45. It can order compensation of up to ten times the amount, and you have three years to file.", "wages45",
+      "If the amount is not paid within 7 days, I will file a claim before the authority under section 45 of the Code on Wages, 2019, which may also award compensation.");
+    if (c.reason === "j_short") e.info("Deductions from wages are allowed only under the heads the Code lists (fines, absence, damage, advances, loans and the like). Ask for an itemised statement of every deduction.", "wages17",
+      "Please give me an itemised statement of my dues and of every deduction made, with the basis for each, as deductions from wages are permitted only under the Code.");
+    e.info("Gratuity and some other items may have their own timelines – gratuity is due within 30 days. Ask HR for an itemised F&F statement.", "wagesParts");
+    if (c.dues) e.notes.push("Amount you say is owed: " + rupees(c.dues) + ". Keep proof of how you worked it out (offer letter, last pay slips, leave balance).");
+    e.gather.push("Resignation acceptance / relieving letter showing your last working day", "Offer letter and last 3 pay slips", "Leave balance and any F&F statement HR sent", "Emails asking HR for the payment");
+    if (c.lastDay < WAGE_CODE_START) return e.done("fair");
+    return e.done(late > 0 ? "strong" : "fair");
+  }
+
+  /* ---------- loan closed: papers, NOC, recovery ---------- */
+  var DOCS_RULE_START = new Date(2023, 11, 1);
+  function evalLoan(c) {
+    var e = mk(), secured = c.loanKind && c.loanKind !== "personal";
+    if (c.reason === "n_recovery") {
+      e.good("Recovery calls or EMI debits after you have fully repaid are a service failure. RBI's Ombudsman found most recovery complaints are exactly this – action continuing after repayment or closure.", "rbiOmbReport", 3,
+        "I fully repaid / settled the loan" + (c.closed ? " on " + fmt(c.closed) : "") + ". Despite this, I am still receiving recovery calls / debits. Please stop all recovery action at once, refund any amount debited after closure, and confirm the closure in writing.");
+      e.info("Also check your credit report – a closed loan still shown open can be disputed, and ₹100 a day is owed if it isn't fixed in 30 days.", "rbiCredit");
+      e.gather.push("Closure / foreclosure letter or final payment receipt", "Bank statement showing the debits after closure", "Call log or messages from recovery agents");
+      return e.done("fair");
+    }
+    if (c.reason === "n_noc" && !secured) {
+      e.info("For an unsecured loan there are no papers to hold back, and RBI's ₹5,000/day rule doesn't apply. Ask for the NOC / closure letter in writing – lenders follow a fair practices code.", "rbiDocs",
+        "I fully repaid the loan" + (c.closed ? " on " + fmt(c.closed) : "") + ". Please issue the No Objection Certificate / closure letter and report the closure to all credit bureaus.");
+      e.info("What matters most is your credit report. If the loan still shows open, dispute it – after 30 days, ₹100 a day is owed.", "rbiCredit");
+      e.gather.push("Final payment receipt / statement showing nil balance");
+      return e.done("fair");
+    }
+    if (!c.closed) { e.info("Enter the date you fully repaid the loan to work out the deadline and compensation.", "rbiDocs"); e.gather.push("Closure letter or final payment receipt"); return e.done("fair"); }
+    var extra = c.docsLost === "yes" ? 30 : 0;
+    c.due = addDays(c.closed, 30 + extra);
+    if (addDays(c.closed, 30) < DOCS_RULE_START) {
+      e.info("RBI's ₹5,000/day rule covers cases where the papers fell due on or after 1 Dec 2023. Yours were due earlier, so ask for them under the fair practices code – the letter below still works.", "rbiDocs",
+        "I fully repaid the loan on " + fmt(c.closed) + ". Please release all my original property documents and remove the charge without further delay.");
+      e.gather.push("Closure letter or final payment receipt", "Loan sanction letter");
+      return e.done("fair");
+    }
+    var end = c.docsGot || c.today, late = Math.floor((end - c.due) / DAY);
+    if (late > 0) e.good("Lenders must return all original property papers and remove the charge within 30 days of full repayment" + (extra ? " (60 days if papers were lost and duplicates are needed)" : "") + " – here by " + fmt(c.due) + ". It's " + late + " day(s) late, so RBI's rule makes the lender pay ₹5,000 a day for its delay: " + rupees(late * 5000) + " so far.", "rbiDocs", 5,
+      "I fully repaid the loan on " + fmt(c.closed) + ". Under RBI's circular DoR.MCS.REC.38/01.01.001/2023-24 dated 13 September 2023, the original documents had to be released and the charge removed within 30 days" + (extra ? " (plus 30 days where duplicates are needed)" : "") + ", i.e. by " + fmt(c.due) + ". " + (c.docsGot ? "They were released only on " + fmt(c.docsGot) : "They have still not been released") + ", " + late + " day(s) late. I request " + (c.docsGot ? "" : "immediate release and ") + "compensation of ₹5,000 for each day of delay (" + rupees(late * 5000) + " so far), and the reasons for the delay in writing.");
+    else e.info("Your papers are due by " + fmt(c.due) + " (30 days after repayment" + (extra ? ", plus 30 days for duplicates" : "") + "). After that, the lender owes ₹5,000 a day for any delay it causes.", "rbiDocs",
+      "I fully repaid the loan on " + fmt(c.closed) + ". Please release all original documents and remove the charge by " + fmt(c.due) + ", as RBI's circular of 13 September 2023 requires.");
+    if (c.loanKind === "vehicle") e.info("For a vehicle loan, ask for the NOC and Form 35 so the RTO can remove the hypothecation from your RC.", null);
+    if (extra) e.info("If the papers were lost or damaged, the lender must help you get duplicate or certified copies and bear the cost, in addition to the compensation.", "rbiDocs");
+    e.info("The compensation is for delay caused by the lender. You can collect the papers from the branch where the loan was serviced or another office that holds them.", "rbiDocs");
+    e.gather.push("Closure / foreclosure letter or final payment receipt", "Loan sanction letter (it states where and when papers are returned)", "Loan account statement showing nil balance");
+    return e.done(late > 0 ? "strong" : "fair");
+  }
+
   function evaluate(c) {
+    if (c.type === "job") return evalJob(c);
+    if (c.type === "loan") return evalLoan(c);
     if (c.type === "life") return evalLife(c);
     if (c.type === "pf") return evalPf(c);
     if (c.type === "pay") return evalPay(c);
@@ -505,6 +598,25 @@
         ["To the credit bureau", ["Dispute: " + c.reasonName, "", body, "", "Please update my report and pay compensation for any delay beyond 30 days, as RBI requires."].join("\n")],
         ["RBI Ombudsman (CMS)", ["Complaint against: " + (c.lender || "[lender]") + " and [credit bureau]", "Category: Incorrect credit information not corrected", "", body, "", "Relief sought: correction of my credit report and compensation of ₹100 per day of delay beyond 30 days."].join("\n")]];
     }
+    if (c.type === "job") {
+      var emp = c.employer || "[Employer name]", amt = c.dues ? rupees(c.dues) : "[amount]";
+      if (c.reason === "j_gratuity") return [["To employer (gratuity)", ["Date: " + today, "", "To,", "The HR Head / Employer", emp, "", "Subject: Application for payment of gratuity – Code on Social Security, 2020", "", "Dear Sir/Madam,", "", gr, "",
+          "Employee ID: " + (c.claim || "[ID]") + "   Last working day: " + (c.lastDay ? fmt(c.lastDay) : "[date]"), "", "Please pay the gratuity with any interest due, with a statement of the calculation.", sign(c)].join("\n")],
+        ["To the controlling authority", ["To,", "The Controlling Authority (gratuity) under the Code on Social Security, 2020", "[Labour department office for the district where the establishment is]", "", "Subject: Non-payment of gratuity by " + emp, "", gr, "",
+          "I applied to the employer on [date] and the gratuity has not been paid. I request that the authority determine the gratuity payable and direct the employer to pay it with interest.", sign(c)].join("\n")]];
+      return [["To HR", ["Date: " + today, "", "To,", "The HR / Payroll team", emp, "", "Subject: Full and final settlement – payment due under section 17(2), Code on Wages, 2019", "", "Dear Sir/Madam,", "", gr, "",
+          "Employee ID: " + (c.claim || "[ID]") + "   Amount due (my estimate): " + amt, "", "Please pay the amount due within 7 days and send an itemised statement of my dues (final salary, leave encashment, bonus, gratuity if eligible, and any deductions).", sign(c)].join("\n")],
+        ["Claim (section 45)", ["Before the Authority under section 45 of the Code on Wages, 2019", "[District / office of the state labour department]", "", "Claimant: " + (c.name || "[Your name]") + ", " + (c.address || "[Address]"), "Employer: " + emp + ", [address]", "", "Claim: wages payable on " + (c.reason === "j_short" ? "resignation paid short / deducted without basis" : "resignation not paid"), "",
+          gr, "", "I asked the employer in writing on [date] but have not been paid. Amount claimed: " + amt + ".", "Relief sought: payment of " + amt + " with compensation as the Authority may determine under section 45(2).", "", "Documents: offer letter, pay slips, resignation acceptance / relieving letter, emails to HR.", sign(c)].join("\n")]];
+    }
+    if (c.type === "loan") {
+      var ln = c.lender || "[Lender name]";
+      return [["To the lender", ["Date: " + today, "", "To,", "The Grievance Redressal / Nodal Officer", ln, "", "Subject: " + c.reasonName + " – loan account " + (c.claim || "[loan account no.]"), "", "Dear Sir/Madam,", "", gr, "",
+          "Loan account: " + (c.claim || "[loan account no.]") + "   Fully repaid on: " + (c.closed ? fmt(c.closed) : "[date]"), "", "Please resolve within 30 days. Otherwise I will approach the RBI Ombudsman under the Integrated Ombudsman Scheme.", sign(c)].join("\n")],
+        ["RBI Ombudsman (CMS)", ["Complaint against: " + ln, "Category: Loans – " + c.reasonName, "", gr, "",
+          "I complained to the lender on [date], complaint no. [number], and [received no reply within 30 days / the reply dated ___ is not satisfactory].",
+          "Relief sought: " + (c.reason === "n_recovery" ? "stop recovery, refund of wrong debits and written confirmation of closure" : "release of my documents / NOC" + (c.reason !== "n_noc" || c.loanKind !== "personal" ? " and compensation of ₹5,000 per day of delay" : "")) + "."].join("\n")]];
+    }
     return lettersIns(c, ev);
   }
 
@@ -520,6 +632,22 @@
       { d: t, t: "Complain to your bank (app, branch or email) and note the complaint number." },
       { d: addDays(t, 30), t: "No reply in 30 days, or a bad reply? File on cms.rbi.org.in (RBI Ombudsman, free)." },
       { d: addDays(t, 30 + 85), t: "Last safe week: RBI won't take complaints filed more than 90 days after the bank's deadline or last reply." }];
+    if (c.type === "job") {
+      var jd = c.due || t;
+      return [
+        { d: jd, t: c.reason === "j_gratuity" ? "Employer's deadline to pay gratuity (30 days). After this, interest is due." : "Employer's deadline for your final wages (two working days)." },
+        { d: t, t: "Email HR the letter below and ask for payment within 7 days, with an itemised statement." },
+        { d: addDays(t, 8), t: "Still not paid? File the claim with the labour department's authority (" + (c.reason === "j_gratuity" ? "controlling authority for gratuity" : "section 45, Code on Wages") + ")." },
+        { d: addDays(jd, 365 * 3 - 30), t: "Last safe month: claims under section 45 must be filed within three years (later only with a good reason)." }];
+    }
+    if (c.type === "loan") {
+      var ld = c.due || t;
+      return [
+        { d: ld, t: c.reason === "n_recovery" ? "Ask the lender to stop recovery and confirm closure in writing." : "Lender's deadline to return your papers / NOC. After this, ₹5,000 a day is owed for its delay (secured loans)." },
+        { d: t, t: "Send the letter to the lender's grievance / nodal officer and note the complaint number." },
+        { d: addDays(t, 30), t: "No reply in 30 days, or a bad reply? File on cms.rbi.org.in (RBI Ombudsman, free)." },
+        { d: addDays(t, 30 + 85), t: "Last safe week to file with the RBI Ombudsman (90 days after the timeline ends or the last reply)." }];
+    }
     if (c.type === "credit") {
       var dd = c.dispute || t;
       return [
@@ -559,6 +687,8 @@
     if (TYPE === "pf") last = parseDate("pfDate");
     return {
       type: TYPE, event: ev, filed: parseDate("pfDate"), txn: parseDate("txnDate"), reversed: parseDate("revDate"), amount: num("txnAmt"),
+      lastDay: parseDate("lastDay"), paidOn: parseDate("paidDate"), dues: num("duesAmt"), employer: val("employer"), years: num("svcYears"), basic: num("lastBasic"),
+      empType: radio("empType"), fixedTerm: radio("fixedTerm"), closed: parseDate("closeDate"), docsGot: parseDate("docsDate"), loanKind: radio("loanKind"), docsLost: radio("docsLost"),
       dispute: parseDate("dispDate"), fixed: parseDate("fixDate"), uan: val("uan"), bank: val("bankName"), txnRef: val("txnRef"), lender: val("lender"),
       today: today, situation: radio("situation") || "rejected", insurer: val("insurer"), reason: k, reasonName: R[k] ? R[k].name : "",
       months: first ? monthsBetween(first, adm || today) : null, admission: adm, decided: dec,
@@ -580,6 +710,8 @@
     health: "(1) the grievance email on your policy or rejection letter; (2) " + A("https://bimabharosa.irdai.gov.in/", "bimabharosa.irdai.gov.in") + " or complaints@irdai.gov.in;" + src("bimaBharosa") + " (3) " + A("https://www.cioins.co.in/", "cioins.co.in") + src("ombudsman"),
     pf: "(1) " + A("https://epfigms.gov.in/", "epfigms.gov.in") + " (log in with your UAN)" + src("epfigms") + "; (2) your employer's HR or payroll team.",
     pay: "(1) your bank's app, branch or grievance email – note the complaint number; (2) after 30 days, " + A("https://cms.rbi.org.in/", "cms.rbi.org.in") + " or crpc@rbi.org.in" + src("rbiIos"),
+    job: "(1) HR / payroll, in writing (email is fine – keep the sent copy); (2) if unpaid, the authority under section 45 of the Code on Wages at your state labour department (for gratuity, the controlling authority under the Code on Social Security)" + src("wages45") + "; (3) government employees: your department's grievance cell or " + A("https://pgportal.gov.in/", "pgportal.gov.in") + ".",
+    loan: "(1) the lender's grievance / nodal officer (details on its website); (2) after 30 days, " + A("https://cms.rbi.org.in/", "cms.rbi.org.in") + src("rbiIos"),
     credit: "(1) the lender's grievance/nodal officer; (2) the dispute form on the credit bureau's website; (3) after 30 days, " + A("https://cms.rbi.org.in/", "cms.rbi.org.in") + src("rbiIos")
   };
   var LABEL = { strong: ["Strong case", "The rules are on your side. Send the letter below – most people never do."],
@@ -596,7 +728,8 @@
     if (ev.notes.length) h += '<div class="warn">' + ev.notes.join("<br><br>") + "</div>";
     var VP = "https://visaphotobooth.com/";
     var itemTool = function (g) {
-      if (/aadhaar|pan\b|bank statement|passbook|cheque|credit report|statement or app screenshot/i.test(g)) return ["redact-document/", "Hide account / Aadhaar numbers first"];
+      if (/aadhaar|pan\b|bank statement|passbook|cheque|credit report|statement or app screenshot|account statement/i.test(g)) return ["redact-document/", "Hide account / Aadhaar numbers first"];
+      if (/pay slips|relieving|offer letter|sanction letter|closure|sale deed/i.test(g)) return ["merge-pdf/", "Combine these into one PDF"];
       if (/bill|receipt|discharge|report|prescription|certificate/i.test(g)) return ["photos-to-pdf/", "Photos of these → one PDF"];
       return null;
     };
