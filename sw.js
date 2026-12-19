@@ -3,7 +3,7 @@
    Pages: network first, saved copy when offline. Scripts/styles: saved copy first (versioned).
    The text reader (OCR) and PDF reader are saved the first time they're used.
    A shared letter is kept in this browser's cache only until the checker reads it, then deleted. */
-const VERSION = 'ca2f86d5ae';
+const VERSION = '7dce1cb00e';
 const BASE = '/';
 const CORE = [
  "/reasons/pre-existing-disease/",
@@ -43,9 +43,10 @@ const CORE = [
  "/privacy/",
  "/about/",
  "/",
- "/assets/style.css?v=80e2d21b",
+ "/assets/style.css?v=5e7e8a56",
  "/assets/gc.js?v=aba617f6",
  "/assets/app.js?v=610172c6",
+ "/assets/wizard.js?v=e2469071",
  "/assets/policy.js?v=f0da3641",
  "/assets/data.js?v=e54d2f50",
  "/assets/cases.js?v=9f37ec8e",
