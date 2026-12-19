@@ -23,6 +23,16 @@ CS.SOURCES = {
   ombudsman: { t: "Council for Insurance Ombudsmen – who can complain, time limit, ₹50 lakh cap", u: "https://www.cioins.co.in/" },
   ombudsmanForm: { t: "Council for Insurance Ombudsmen – specimen complaint form", u: "https://cioins.co.in/speciemen/Specimen%20complaint%20form.docx" },
   ejagriti: { t: "e-Jagriti – consumer commission online filing", u: "https://e-jagriti.gov.in/" },
+  railLate: { t: "Lok Sabha answer on the Railway refund rules, 2015 – train more than 3 hours late at the starting station: refund up to actual departure", u: "https://eparlib.nic.in/bitstream/123456789/958718/1/AU2759.pdf" },
+  railRule13: { t: "Railway Passengers (Cancellation of Ticket and Refund of Fare) Rules, 2015 – rule 13: full fare, no charge or clerkage, train more than 3 hours late", u: "https://future.indiankanoon.org/doc/178452969/" },
+  railRules: { t: "Indian Railways – Revised Refund Rules w.e.f. 12.11.2015", u: "https://www.indianrail.gov.in/refund_Rules.html" },
+  railTdrTimes: { t: "TDR filing time limits – AC failure / lower class within 20 hours of arrival; no room given within 3 hours of departure", u: "https://erail.in/info/cancel-refund-tdr" },
+  railDivert: { t: "IRCTC refund rules (12 Nov 2015) – diverted train: TDR within 72 hours of scheduled departure", u: "https://st.indiarailinfo.com/kjfdsuiemjvcya22/0/8/6/0/5636860/0/refundruleswef12nov151839039.pdf" },
+  railConnect: { t: "Linked-PNR connecting journey – first train late, refund of the untravelled portion", u: "https://amp.scroll.in/announcements/934854/scroll_in" },
+  rail2026: { t: "March 2026: Railways announces e-ticket refunds without a separate TDR (processed on cancellation)", u: "https://upstox.com/news/business-news/latest-updates/new-refund-rules-no-tdr-for-e-tickets-flexible-train-boarding-what-passengers-should-know/article-191221" },
+  railSlow: { t: "TDR refunds are decided by the zonal railway and can take 60 days or more", u: "https://confirmtkthelp.freshdesk.com/support/solutions/articles/44002559204-trains-tdr-ticket-deposit-receipt-" },
+  railMadad: { t: "Rail Madad – Indian Railways' official complaint portal (helpline 139)", u: "https://railmadad.indianrailways.gov.in/" },
+  ntes: { t: "NTES – Indian Railways' official live running status", u: "https://enquiry.indianrail.gov.in/mntes/" },
   epfNew: { t: "Business Today – EPF Scheme 2026: 3-day settlement, 12% penal interest for delays", u: "https://www.businesstoday.in/personal-finance/news/story/epfos-new-pf-rules-explained-3-day-settlement-12-penalty-for-delays-says-sanjeev-sanyal-541003-2026-07-04" },
   epfNew2: { t: "Outlook Money – EPFO 20-day outer limit and 12% penal interest (EPF Scheme 2026)", u: "https://www.outlookmoney.com/retirement/epfo-introduces-faster-claim-settlement-20-day-deadline-12-per-cent-delay-penalty" },
   epfReasons: { t: "Outlook Money – Lok Sabha reply on common EPF claim rejection reasons", u: "https://www.outlookmoney.com/retirement/pension/epf-claim-settlement-why-epfo-rejects-the-claims-and-what-subscribers-can-do" },
@@ -80,9 +90,17 @@ CS.REASONS_BY_TYPE = {
   pay: ["y_atm", "y_upi", "y_merchant"],
   credit: ["c_closed", "c_late", "c_notmine", "c_other"],
   job: ["j_ff", "j_short", "j_gratuity"],
-  loan: ["n_docs", "n_noc", "n_recovery"]
+  loan: ["n_docs", "n_noc", "n_recovery"],
+  train: ["t_late", "t_cancelled", "t_connect", "t_ac", "t_lower", "t_diverted", "t_rejected"]
 };
 Object.assign(CS.REASONS, {
+  t_late: { name: "Train running 3+ hours late – I don't want to travel", kw: ["late", "delay", "running late", "3 hours", "three hours"] },
+  t_cancelled: { name: "Train cancelled – refund not received", kw: ["train cancelled", "cancelled train", "cancellation of train"] },
+  t_connect: { name: "Missed my connecting train because the first one was late", kw: ["connecting", "connection", "missed train"] },
+  t_ac: { name: "AC didn't work during the journey", kw: ["ac fail", "ac not working", "air condition", "ac failure"] },
+  t_lower: { name: "Put in a lower class / no berth in my class", kw: ["lower class", "downgrade", "no berth", "no room", "coach not attached"] },
+  t_diverted: { name: "Train diverted – didn't travel", kw: ["diverted", "diversion"] },
+  t_rejected: { name: "TDR / train refund rejected or never paid", kw: ["repudiated", "tdr rejected", "tdr", "refund not received", "regret"] },
   l_nondisc: { name: "Non-disclosure / misstatement in proposal", kw: ["non-disclosure", "non disclosure", "suppression", "concealment", "misstatement", "material fact"] },
   l_fraud: { name: "Fraud alleged", kw: ["fraud", "fraudulent", "fabricated"] },
   l_lapse: { name: "Policy lapsed / premium not paid", kw: ["lapse", "lapsed", "premium not paid", "grace period"] },
@@ -108,4 +126,4 @@ Object.assign(CS.REASONS, {
   n_noc: { name: "No NOC / closure letter after full repayment", kw: ["noc", "no objection", "closure letter", "no dues"] },
   n_recovery: { name: "Still getting recovery calls / EMI debits after closing", kw: ["recovery", "overdue", "emi", "bounce", "agent"] }
 });
-CS.TYPE_LABEL = { health: "Health insurance", life: "Life insurance", pf: "PF / EPF", pay: "Failed UPI / ATM / card", credit: "Credit report (CIBIL)", job: "Salary / F&F after leaving a job", loan: "Loan closed – papers / NOC" };
+CS.TYPE_LABEL = { train: "Train ticket refund (TDR)", health: "Health insurance", life: "Life insurance", pf: "PF / EPF", pay: "Failed UPI / ATM / card", credit: "Credit report (CIBIL)", job: "Salary / F&F after leaving a job", loan: "Loan closed – papers / NOC" };

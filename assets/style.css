@@ -184,3 +184,6 @@ details>summary{padding:6px 0;min-height:36px;display:flex;align-items:center}
 a.src{padding:5px 11px;margin:3px 0 3px 8px;font-size:13px}
 nav a{padding:8px 11px}}
 @media(max-width:420px){nav{gap:3px}nav a{padding:10px 8px;font-size:13.5px}}
+
+.remind{margin:16px 0;padding:14px 16px;border-radius:12px;background:#eef6f4;border:1px solid #bfe0d8}
+.remind h3{margin:0 0 6px;font-size:16px}.remind .btn{margin:6px 6px 0 0}

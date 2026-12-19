@@ -3,7 +3,7 @@
    Pages: network first, saved copy when offline. Scripts/styles: saved copy first (versioned).
    The text reader (OCR) and PDF reader are saved the first time they're used.
    A shared letter is kept in this browser's cache only until the checker reads it, then deleted. */
-const VERSION = '002866ac66';
+const VERSION = 'e5bc897be3';
 const BASE = '/';
 const CORE = [
  "/reasons/pre-existing-disease/",
@@ -20,6 +20,7 @@ const CORE = [
  "/reasons/life-insurance-death-claim-delay/",
  "/reasons/pf-claim-rejected/",
  "/reasons/pf-claim-pending-delay/",
+ "/reasons/train-late-tdr-refund/",
  "/reasons/failed-upi-transaction-refund/",
  "/reasons/atm-cash-not-dispensed-refund/",
  "/reasons/payment-failed-money-debited-merchant/",

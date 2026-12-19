@@ -591,7 +591,124 @@
     return e.done(late > 0 ? "strong" : "wait");
   }
 
+  /* ---------- train ticket refunds (Railway refund rules, 2015, as amended) ---------- */
+  var HOUR = 36e5;
+  function fmtT(d) { return fmt(d) + (d.timeKnown === false ? "" : ", " + d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })); }
+  var HOW_FILE = "On IRCTC (app or website): My Bookings → choose the ticket → Cancel / File TDR. If it asks for a reason, pick <b>Train Late More Than Three Hours and Passenger Not Travelled</b>.";
+  function evalTrain(c) {
+    var e = mk(), r = c.reason, counter = c.ticketKind === "counter", fareTxt = c.fare ? rupees(c.fare) : "the full fare";
+    var where = counter ? "Surrender the ticket at a station reservation counter" : "Cancel the ticket or file a TDR online";
+    e.notes.push("Railways announced in March 2026 that e-ticket refunds would no longer need a separate TDR – on some screens you simply cancel. Either way, the deadline below is the same." + src("rail2026"));
+    if (r === "t_late") {
+      if (c.tdrStatus === "rejected" || c.tdrStatus === "pending") return trainAfter(c, e);
+      if (c.travelled === "yes") {
+        e.bad("You travelled on the train. The late-running refund is only for passengers who don't travel, so the delay itself doesn't earn a refund.", "railRule13", 3);
+        e.info("If the AC failed or you were moved to a lower class on the way, pick that problem instead – those have their own refunds.", "railTdrTimes");
+        return e.done("uphill");
+      }
+      if (c.delayHrs === null) {
+        e.info("If the train is running <b>more than 3 hours late at your boarding station</b> and you decide not to travel, you get " + fareTxt + " back – no cancellation charge or clerkage, even on Tatkal, RAC and waitlisted tickets.", "railRule13");
+        e.info("Check the live delay on NTES, Where is my Train or RailOne, then come back – or set the free reminder below.", "ntes");
+        return e.done("wait");
+      }
+      if (c.delayHrs <= 3) {
+        e.info("It's " + c.delayHrs + " hour(s) late. The rule needs <b>more than 3 hours</b> at your boarding station, so you can't claim the full refund yet. Delays often grow – check again before departure.", "railRule13");
+        return e.done("wait");
+      }
+      e.good("The train is " + c.delayHrs + " hours late at your boarding station – more than the 3-hour limit. If you don't travel, you're entitled to " + fareTxt + " back, with no cancellation charge or clerkage.", "railRule13", 5,
+        "Train " + (c.trainNo || "[train no.]") + (c.dep ? " scheduled to depart on " + fmtT(c.dep) : "") + " was running " + c.delayHrs + " hours late at my boarding station, and I did not travel. Under rule 13 of the Railway Passengers (Cancellation of Ticket and Refund of Fare) Rules, 2015, the full fare is refundable without cancellation charge or clerkage where the journey is not undertaken because the train runs more than three hours late.");
+      e.good("<b>Deadline: before the train actually leaves your boarding station.</b> " + where + " before it departs – after that, no refund is allowed.", "railLate", 3);
+      if (!counter) e.info(HOW_FILE, "railRules");
+      if (c.dep) {
+        var leaves = new Date(c.dep.getTime() + c.delayHrs * HOUR);
+        e.info("At " + c.delayHrs + " hours late, it's expected to leave around " + fmtT(leaves) + ". Don't wait till the last minute – the delay can shrink.", "ntes");
+        if (c.dep.timeKnown && c.now > leaves) e.notes.push("If the train has already left your station, the full-refund window has closed. If you cancelled or filed before it left, pick \"Yes – refund pending\" or \"Yes – rejected\" above.");
+      }
+      e.gather.push("Screenshot of the live running status showing the delay at your station (NTES / Where is my Train), with the time", "Your ticket / PNR");
+      return e.done("strong");
+    }
+    if (r === "t_cancelled") {
+      if (counter) { e.good("A train cancelled by the Railways gets a full refund. For a counter ticket, surrender it at a reservation counter within 3 days of the scheduled departure.", "railRules", 4); return e.done("strong"); }
+      e.good("A train cancelled by the Railways gets a full refund, and for e-tickets it's credited automatically – no cancellation or TDR needed.", "railRules", 4,
+        "Train " + (c.trainNo || "[train no.]") + (c.dep ? " of " + fmt(c.dep) : "") + " was cancelled by the Railways. The full fare is refundable automatically on e-tickets, but I have not received it.");
+      var since = c.dep ? Math.floor((c.today - c.dep) / (24 * HOUR)) : null;
+      if (since !== null && since >= 0) e.info("It's been " + since + " day(s) since the journey date. Check IRCTC → My Transactions → Refund history first; if the refund isn't there after about a week, complain.", "railMadad");
+      e.gather.push("Screenshot of the cancelled-train message / PNR status", "Bank statement showing the ticket payment");
+      return e.done(since !== null && since > 7 ? "strong" : "fix");
+    }
+    if (r === "t_connect") {
+      if (c.tdrStatus === "rejected" || c.tdrStatus === "pending") return trainAfter(c, e);
+      if (c.linked === "yes") {
+        e.good("Your tickets were booked as a connecting journey (linked PNRs). If you missed the second train because the first was late, you're refunded the fare for the part you couldn't travel.", "railConnect", 5,
+          "My tickets were booked as a connecting journey with linked PNRs. The first train, " + (c.trainNo || "[train no.]") + ", ran late" + (c.delayHrs ? " by " + c.delayHrs + " hours" : "") + ", so I missed the connecting train. The fare for the untravelled portion is refundable.");
+        e.info("File the TDR for the connecting ticket with the reason <b>Missing the connecting train due to late running of first train</b>, as soon as you reach the connecting station. IRCTC shows the time limit on the form.", "railConnect");
+        e.gather.push("Both PNRs", "Running status of the first train showing its late arrival at the connecting station");
+        return e.done("strong");
+      }
+      e.bad("Separate tickets are treated as separate journeys. Missing the second train because the first was late doesn't give a refund on the second ticket by itself.", "railConnect", 2);
+      e.info("You may still get a full refund on the first ticket if it was running more than 3 hours late at your starting station and you didn't board it. For next time, book via IRCTC's \"Connecting journey\" option so the tickets are linked.", "railRule13");
+      return e.done(c.linked === "notsure" ? "fair" : "uphill");
+    }
+    if (r === "t_ac" || r === "t_lower") {
+      if (c.tdrStatus === "rejected" || c.tdrStatus === "pending") return trainAfter(c, e);
+      if (r === "t_lower" && c.travelled === "no") {
+        e.good("If you were given a lower class (or no room) and chose not to travel, the fare is refundable – but the TDR must be filed <b>within 3 hours of the train's actual departure</b> from your station.", "railTdrTimes", 4,
+          "I was not provided accommodation in the class booked on train " + (c.trainNo || "[train no.]") + (c.dep ? " of " + fmt(c.dep) : "") + " and did not travel. The fare is refundable under the Railway refund rules.");
+        return e.done("strong");
+      }
+      var what = r === "t_ac" ? "the AC didn't work" : "you had to travel in a lower class";
+      e.good("If " + what + ", you're refunded the difference in fare for that distance.", "railRules", 3,
+        (r === "t_ac" ? "The AC in my coach on train " : "I was made to travel in a lower class than booked on train ") + (c.trainNo || "[train no.]") + (c.dep ? " of " + fmt(c.dep) : "") + ". Under the Railway refund rules I am entitled to a refund of the difference in fare for the distance concerned.");
+      if (c.tteCert === "yes") e.good("You have the TTE's certificate. After filing the TDR online, post the <b>original</b> certificate to IRCTC as the TDR screen instructs.", "railTdrTimes", 2);
+      else e.bad("A refund normally needs a certificate from the ticket examiner (TTE). Ask for one on the train if you still can; without it, claims are often rejected.", "railTdrTimes", 2);
+      if (c.arr) {
+        var limit = new Date(c.arr.getTime() + 20 * HOUR), left = (limit - c.now) / HOUR;
+        if (left > 0) e.good("<b>Deadline: file the TDR by " + fmtT(limit) + "</b> – 20 hours after the train reached your destination.", "railTdrTimes", 2);
+        else { e.bad("The 20-hour TDR window after arrival (until " + fmtT(limit) + ") has passed. You can still write to IRCTC and Rail Madad, but a late claim is usually refused.", "railTdrTimes", 4); return e.done("uphill"); }
+      } else e.info("File the TDR within <b>20 hours of the train's arrival</b> at your destination.", "railTdrTimes");
+      e.gather.push("TTE certificate (original)", "Ticket / PNR", "Photos or video of the problem, with time");
+      return e.done();
+    }
+    if (r === "t_diverted") {
+      if (c.travelled === "yes") { e.info("If you travelled on the diverted route, there's no refund for the diversion itself; extra fare charged for it can be questioned.", "railDivert"); return e.done("uphill"); }
+      e.good("If the train was diverted and didn't pass your boarding or destination station (or you chose not to travel), the fare is refundable.", "railDivert", 4,
+        "Train " + (c.trainNo || "[train no.]") + (c.dep ? " of " + fmt(c.dep) : "") + " was diverted and I did not travel. The fare is refundable under the Railway refund rules.");
+      if (c.dep) {
+        var dl = new Date(c.dep.getTime() + 72 * HOUR);
+        if (c.now < dl) e.good("<b>Deadline: file the TDR by " + fmtT(dl) + "</b> – 72 hours after the scheduled departure.", "railDivert", 2);
+        else { e.bad("The 72-hour TDR window (until " + fmtT(dl) + ") has passed.", "railDivert", 4); return e.done("uphill"); }
+      } else e.info("File the TDR within <b>72 hours of the scheduled departure</b>.", "railDivert");
+      return e.done("strong");
+    }
+    return trainAfter(c, e);
+  }
+  /* after filing: refund pending or rejected */
+  function trainAfter(c, e) {
+    var days = c.tdrDate ? Math.floor((c.today - c.tdrDate) / (24 * HOUR)) : null;
+    var lateOk = c.reason !== "t_late" && c.reason !== "t_rejected" || (c.delayHrs !== null && c.delayHrs > 3);
+    if (c.tdrStatus === "rejected" || c.reason === "t_rejected" && c.tdrStatus !== "pending") {
+      if (lateOk && c.travelled !== "yes") {
+        e.good("Your refund was rejected, but from what you entered the rule was met" + (c.delayHrs ? " – the train was " + c.delayHrs + " hours late" : "") + " and you didn't travel. Rejections like \"passenger travelled\" are often wrong and can be challenged.", "railRule13", 4,
+          "My TDR / refund request" + (c.tdrDate ? " filed on " + fmt(c.tdrDate) : "") + " for PNR " + (c.pnr || "[PNR]") + " was rejected. " + (c.delayHrs ? "The train was running " + c.delayHrs + " hours late at my boarding station and " : "") + "I did not travel, so the refund is due under the Railway Passengers (Cancellation of Ticket and Refund of Fare) Rules, 2015. Please re-examine and pay the refund.");
+      } else if (c.travelled === "yes") {
+        e.bad("You travelled on the train, which is the usual reason such refunds are rejected.", "railRule13", 3);
+      } else {
+        e.info("Ask IRCTC for the exact reason in writing. If the train was more than 3 hours late and you didn't travel, add the running-status screenshot as proof.", "railRule13");
+      }
+      e.info("Complain on Rail Madad (or call 139) quoting the PNR. If that fails, the consumer commission (e-Jagriti) is free to approach for small amounts.", "railMadad");
+      e.gather.push("Running-status screenshot showing the delay before departure", "TDR / cancellation confirmation and the rejection message", "Ticket / PNR");
+      return e.done();
+    }
+    if (days === null) { e.info("Refunds after a TDR are decided by the zonal railway and often take 60 days or more. Enter the date you filed it to see where you stand.", "railSlow"); return e.done("wait"); }
+    if (days <= 60) { e.info("You filed it " + days + " day(s) ago. TDR refunds often take 60 days or more, so it's not unusual yet. Check the TDR status under My Transactions on IRCTC.", "railSlow"); return e.done("wait"); }
+    e.good("You filed it " + days + " days ago and still haven't been paid – longer than the usual 60 days. It's time to escalate.", "railSlow", 3,
+      "I filed my TDR / refund request for PNR " + (c.pnr || "[PNR]") + " on " + fmt(c.tdrDate) + ", " + days + " days ago, and have not received the refund or any decision. Please process it without further delay.");
+    e.info("Complain on Rail Madad (or call 139) quoting the PNR and TDR number.", "railMadad");
+    return e.done("strong");
+  }
+
   function evaluate(c) {
+    if (c.type === "train") return evalTrain(c);
     if (c.type === "job") return evalJob(c);
     if (c.type === "loan") return evalLoan(c);
     if (c.type === "life") return evalLife(c);
@@ -644,12 +761,32 @@
           "I complained to the lender on [date], complaint no. [number], and [received no reply within 30 days / the reply dated ___ is not satisfactory].",
           "Relief sought: " + (c.reason === "n_recovery" ? "stop recovery, refund of wrong debits and written confirmation of closure" : "release of my documents / NOC" + (c.reason !== "n_noc" || c.loanKind !== "personal" ? " and compensation of ₹5,000 per day of delay" : "")) + "."].join("\n")]];
     }
+    if (c.type === "train") {
+      var pnrLine = "PNR: " + (c.pnr || "[PNR]") + "   Train: " + (c.trainNo || "[train no.]") + "   Journey date: " + (c.dep ? fmt(c.dep) : "[date]") + "   Fare: " + (c.fare ? rupees(c.fare) : "[amount]");
+      return [["To IRCTC", ["Date: " + today, "", "To,", "IRCTC Customer Care", "Indian Railway Catering and Tourism Corporation", "", "Subject: Refund of train fare – " + c.reasonName + " – PNR " + (c.pnr || "[PNR]"), "", "Dear Sir/Madam,", "", pnrLine, "", gr, "",
+          "I request the refund of " + (c.fare ? rupees(c.fare) : "the fare") + " to my original payment account within 30 days, or the specific reason in writing if it is refused.", sign(c)].join("\n")],
+        ["Rail Madad complaint", ["Category: Refund of tickets", pnrLine, "", gr, "", "Relief sought: refund of " + (c.fare ? rupees(c.fare) : "the fare") + " as per the Railway refund rules."].join("\n")],
+        ["Consumer complaint (e-Jagriti)", ["Opposite parties: Indian Railways (through the General Manager of the zonal railway) and IRCTC", "", pnrLine, "", gr, "",
+          "I complained to IRCTC on [date] and on Rail Madad on [date], reference [number], without result.", "Relief sought: refund of " + (c.fare ? rupees(c.fare) : "the fare") + " with interest, and compensation for the harassment and cost of the complaint."].join("\n")]];
+    }
     return lettersIns(c, ev);
   }
 
   /* ---------- timeline + calendar ---------- */
   function timeline(c) {
     var t = c.today;
+    if (c.type === "train") {
+      var dep = c.dep || t;
+      if (c.reason === "t_late" && c.tdrStatus === "no") return [
+        { d: dep, t: "Before the train actually leaves your boarding station: cancel / file TDR (\"Train late more than three hours\"). After it leaves, no refund." },
+        { d: addDays(t, 60), t: "No refund yet? Check TDR status on IRCTC, then complain on Rail Madad (139) with the letter below." },
+        { d: addDays(t, 90), t: "Still unpaid or wrongly rejected? File with the consumer commission on e-Jagriti." }];
+      var base = c.tdrDate || t;
+      return [
+        { d: base, t: "Refund claim (cancellation / TDR) filed – keep the confirmation." },
+        { d: addDays(base, 60), t: "Usual outer time for TDR refunds. Not paid? Send the letter to IRCTC and complain on Rail Madad (139)." },
+        { d: addDays(base, 90), t: "Still unpaid or wrongly rejected? File with the consumer commission on e-Jagriti." }];
+    }
     if (c.type === "pf") return [
       { d: t, t: "Fix the detail named in the rejection (or ask HR to approve it), then file the claim again. If EPFO is at fault, file the grievance on epfigms.gov.in." },
       { d: addDays(t, 3), t: "A complete claim that needs no extra checks should be settled in about 3 days." },
@@ -707,7 +844,7 @@
   /* ---------- input checks: impossible or contradictory answers ---------- */
   var LBL = { first: "policy start date", admission: "admission date", decided: "rejection letter date", lastDoc: "date you sent the last document", event: "date of death", polLife: "policy issue / revival date",
     filed: "date you filed the claim", txn: "transaction date", reversed: "date the money came back", lastDay: "last working day", paidOn: "date you were paid",
-    closed: "date you repaid the loan", docsGot: "date you got the papers back", dispute: "date you raised the dispute", fixed: "date it was corrected" };
+    closed: "date you repaid the loan", docsGot: "date you got the papers back", dispute: "date you raised the dispute", fixed: "date it was corrected", tdrDate: "date you filed the TDR / cancelled", arrived: "arrival date" };
   function validate(c) {
     var err = [], d = c.dates || {};
     Object.keys(d).forEach(function (k) {
@@ -727,12 +864,21 @@
     if (c.claimed !== null && c.claimed <= 0) err.push("The amount claimed must be more than zero.");
     if (c.claimed && c.paid !== null && c.paid > c.claimed) err.push("The amount paid (" + rupees(c.paid) + ") is more than the amount claimed (" + rupees(c.claimed) + ").");
     if (c.years !== null && (c.years < 0 || c.years > 60)) err.push("Years of service should be between 0 and 60.");
+    if (c.delayHrs !== null && c.delayHrs !== undefined && (c.delayHrs < 0 || c.delayHrs > 72)) err.push("The delay should be in hours, between 0 and 72.");
+    if (c.fare !== null && c.fare !== undefined && c.fare <= 0) err.push("The fare must be more than zero.");
+    if (c.dep && c.arr && c.arr < c.dep) err.push("The arrival (" + fmt(c.arr) + ") is before the departure (" + fmt(c.dep) + ").");
     if (c.basic !== null && c.basic < 0) err.push("Monthly basic pay can't be negative.");
     if (c.eligibleRent !== null && c.eligibleRent < 0 || c.actualRent !== null && c.actualRent < 0) err.push("Room rent can't be negative.");
     return err;
   }
 
   /* ---------- run ---------- */
+  function parseDateTime(dId, tId) {
+    var d = parseDate(dId); if (!d) return null;
+    var t = val(tId).match(/^(\d{1,2}):(\d{2})/);
+    d = new Date(d.getTime()); if (t) d.setHours(+t[1], +t[2], 0, 0); else d.setHours(23, 59, 0, 0);
+    d.timeKnown = !!t; return d;
+  }
   function collect() {
     var today = new Date(); today.setHours(0, 0, 0, 0);
     var first = parseDate("firstDate"), adm = parseDate("admDate"), dec = parseDate("decDate"), last = parseDate("lastDocDate");
@@ -757,17 +903,22 @@
       consumablesCover: radio("consumablesCover"), paidSelf: radio("paidSelf"),
       name: val("yName"), address: val("yAddress"), contact: val("yContact"), policy: val("policyNo"), claim: val("claimNo"),
       patient: val("patient"), hospital: val("hospital"),
+      now: new Date(), trainNo: val("trainNo"), pnr: val("pnr"), dep: parseDateTime("depDate", "depTime"), arr: parseDateTime("arrDate", "arrTime"),
+      delayHrs: num("delayHrs"), fare: num("fare"), travelled: radio("travelled"), linked: radio("linked"), tteCert: radio("tteCert"),
+      ticketKind: radio("ticketKind") || "eticket", tdrStatus: radio("tdrStatus") || "no", tdrDate: parseDate("tdrDate"),
       dates: TYPE === "life" ? { polLife: pol, event: ev, lastDoc: last, decided: dec }
         : TYPE === "health" ? { first: first, admission: adm, decided: dec, lastDoc: last }
         : TYPE === "pf" ? { filed: last } : TYPE === "pay" ? { txn: parseDate("txnDate"), reversed: parseDate("revDate") }
         : TYPE === "job" ? { lastDay: parseDate("lastDay"), paidOn: parseDate("paidDate") }
         : TYPE === "loan" ? { closed: parseDate("closeDate"), docsGot: parseDate("docsDate") }
-        : TYPE === "credit" ? { dispute: parseDate("dispDate"), fixed: parseDate("fixDate") } : {}
+        : TYPE === "credit" ? { dispute: parseDate("dispDate"), fixed: parseDate("fixDate") }
+        : TYPE === "train" ? { tdrDate: parseDate("tdrDate"), arrived: parseDate("arrDate") } : {}
     };
   }
 
   var A = function (u, t) { return '<a href="' + u + '" target="_blank" rel="noopener">' + t + "</a>"; };
   var WHERE = {
+    train: "(1) IRCTC app or website → My Bookings / My Transactions → Cancel / File TDR (counter tickets: any station reservation counter)" + src("railRules") + "; (2) " + A("https://railmadad.indianrailways.gov.in/", "Rail Madad") + " or helpline 139" + src("railMadad") + "; (3) " + A("https://e-jagriti.gov.in/", "e-Jagriti") + " (consumer commission)" + src("ejagriti") + ".",
     health: "(1) the grievance email on your policy or rejection letter; (2) " + A("https://bimabharosa.irdai.gov.in/", "bimabharosa.irdai.gov.in") + " or complaints@irdai.gov.in;" + src("bimaBharosa") + " (3) " + A("https://www.cioins.co.in/", "cioins.co.in") + src("ombudsman"),
     pf: "(1) " + A("https://epfigms.gov.in/", "epfigms.gov.in") + " (log in with your UAN)" + src("epfigms") + "; (2) your employer's HR or payroll team.",
     pay: "(1) your bank's app, branch or grievance email – note the complaint number; (2) after 30 days, " + A("https://cms.rbi.org.in/", "cms.rbi.org.in") + " or crpc@rbi.org.in" + src("rbiIos"),
@@ -804,6 +955,7 @@
       $("result").scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
+    h += reminderBox(c);
     var VP = "https://visaphotobooth.com/";
     var itemTool = function (g) {
       if (/aadhaar|pan\b|bank statement|passbook|cheque|credit report|statement or app screenshot|account statement/i.test(g)) return ["redact-document/", "Hide account / Aadhaar numbers first"];
@@ -812,7 +964,7 @@
       return null;
     };
     h += "<h3>Gather these</h3><ul class=\"check\">" + ev.gather.map(function (g) { var t = itemTool(g); return "<li>" + esc(g) + (t ? ' <a class="item-tool" href="' + VP + t[0] + '" target="_blank" rel="noopener" data-h="item-' + t[0] + '">' + t[1] + " →</a>" : "") + "</li>"; }).join("") + "</ul>";
-    h += '<div class="helpers"><b>Get your documents ready</b> <span class="muted small">– free tools on VisaPhotoBooth, files stay on your device</span><div class="hl-row">' +
+    if (c.type !== "train") h += '<div class="helpers"><b>Get your documents ready</b> <span class="muted small">– free tools on VisaPhotoBooth, files stay on your device</span><div class="hl-row">' +
       [["photos-to-pdf/", "📷", "Photos of bills → one PDF"], ["merge-pdf/", "🗂️", "Combine PDFs into one"], ["compress-pdf/", "📉", "Shrink a PDF under the upload limit"], ["redact-document/", "🙈", "Hide Aadhaar / account numbers"]]
       .map(function (x) { return '<a class="hl-btn" href="' + VP + x[0] + '" target="_blank" rel="noopener" data-h="' + x[0] + '"><span>' + x[1] + "</span>" + x[2] + "</a>"; }).join("") + "</div></div>";
     h += '<h3>Your deadlines</h3><ol class="tl">' + tl.map(function (x) { return "<li><b>" + fmt(x.d) + "</b> – " + x.t + "</li>"; }).join("") + "</ol>";
@@ -824,7 +976,7 @@
     h += '<p class="attach-nudge">📎 <b>Attaching documents to this complaint?</b> Portals and emails often limit file size. <a class="item-tool" href="' + VP + 'merge-pdf/" target="_blank" rel="noopener" data-h="letter-merge-pdf/">Combine them into one PDF</a> · <a class="item-tool" href="' + VP + 'compress-pdf/" target="_blank" rel="noopener" data-h="letter-compress-pdf/">shrink it</a> – free, on your device.</p>';
     h += '<p class="muted small">Where to send: ' + WHERE[c.type === "life" ? "health" : c.type] + "</p>";
     h += reportBox(c);
-    $("result").innerHTML = h; $("result").hidden = false; $("outcome").hidden = false; setOutcome(c.type); bindReport(c);
+    $("result").innerHTML = h; $("result").hidden = false; $("outcome").hidden = false; setOutcome(c.type); bindReport(c); bindReminder(c);
     document.querySelectorAll("#result .hl-btn, #result .item-tool").forEach(function (l) { l.addEventListener("click", function () { track("cs-to-vpb/" + l.getAttribute("data-h").replace(/\//g, "")); }); });
 
     var cur = 0, out = $("letterOut"); out.value = L[0][1];
@@ -851,6 +1003,42 @@
     setTimeout(installBar, 4000);
   }
 
+  /* ---------- free departure reminder (train): phone calendar, no server, no sign-up ---------- */
+  function trainReminder(c) {
+    if (!c.dep || !c.dep.timeKnown) return null;
+    var at = new Date(c.dep.getTime() - 4 * HOUR), at2 = new Date(c.dep.getTime() - 1 * HOUR);
+    if (at2 < c.now) return null;
+    if (at < c.now) at = new Date(c.now.getTime() + 5 * 60000);
+    var title = "Check train " + (c.trainNo || "") + " – late 3+ hrs? Cancel/TDR before it leaves";
+    var body = "Check the live delay at your station: https://enquiry.indianrail.gov.in/mntes/ . If the train is MORE than 3 hours late and you won't travel, cancel the ticket / file TDR on IRCTC BEFORE it actually leaves – you get the full fare back. Help: https://atkapaisa.com/?type=train";
+    return { at: at, at2: at2, title: title, body: body };
+  }
+  function utc(d) { return d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""); }
+  function trainIcs(rm, c) {
+    var ev = function (d, i, t) {
+      return ["BEGIN:VEVENT", "UID:ap-train-" + d.getTime() + "-" + i + "@atkapaisa.com", "DTSTAMP:" + utc(new Date()), "DTSTART:" + utc(d), "DTEND:" + utc(new Date(d.getTime() + 15 * 60000)),
+        "SUMMARY:" + t, "DESCRIPTION:" + rm.body.replace(/([,;])/g, "\\$1"), "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + t, "TRIGGER:PT0M", "END:VALARM", "END:VEVENT"].join("\r\n");
+    };
+    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//AtkaPaisa//Train reminder//EN", "METHOD:PUBLISH",
+      ev(rm.at, 1, rm.title), ev(rm.at2, 2, "Last check: train " + (c.trainNo || "") + " – cancel/TDR now if 3+ hrs late"), "END:VCALENDAR"].join("\r\n");
+  }
+  function gcalLink(rm) {
+    return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(rm.title) + "&dates=" + utc(rm.at) + "/" + utc(new Date(rm.at.getTime() + 15 * 60000)) + "&details=" + encodeURIComponent(rm.body);
+  }
+  function reminderBox(c) {
+    if (c.type !== "train" || ["t_late", "t_connect"].indexOf(c.reason) < 0 || c.tdrStatus !== "no") return "";
+    var rm = trainReminder(c);
+    if (!rm) return '<div class="remind"><h3>⏰ Free reminder before departure</h3><p class="small">Enter the departure date <b>and time</b> above (for a journey that hasn\'t left yet) and check again – we\'ll set a reminder on your phone to check the delay 4 hours and 1 hour before the train is due, so you never miss the refund window.</p></div>';
+    return '<div class="remind"><h3>⏰ Free reminder before departure</h3><p class="small">Your phone will remind you at <b>' + esc(fmtT(rm.at)) + "</b> and <b>" + esc(fmtT(rm.at2)) + "</b> to check the live delay – with the link and what to do. Nothing is sent to us; no sign-up.</p>" +
+      '<p><button class="btn" type="button" id="trIcs">Add to phone calendar</button> <a class="btn ghost" id="trGcal" href="' + gcalLink(rm) + '" target="_blank" rel="noopener">Google Calendar</a></p></div>';
+  }
+  function bindReminder(c) {
+    var b = $("trIcs"); if (!b) return;
+    var rm = trainReminder(c);
+    b.onclick = function () { download("train-" + (c.trainNo || "reminder") + "-check.ics", trainIcs(rm, c), "text/calendar"); track("cs-train-reminder/ics"); };
+    $("trGcal").addEventListener("click", function () { track("cs-train-reminder/gcal"); });
+  }
+
   /* ---------- report wrong information (anonymous: rule + issue only) ---------- */
   function reportBox(c) {
     return '<details class="report"><summary>Something here wrong or out of date? Tell us</summary><p class="small muted">Only the problem type and what\'s wrong are counted – nothing you typed. We re-check the rule against the official source.</p>' +
@@ -871,10 +1059,11 @@
     pf: [["epfo", "EPFO settled / replied"], ["refiled", "Filed the claim again"], ["epfigms", "After EPFiGMS grievance"], ["cpgrams", "After CPGRAMS"]],
     bank: [["bank", "Bank / lender replied"], ["rbi-ombudsman", "RBI Ombudsman decided"], ["court", "Consumer commission"]],
     credit: [["bureau", "Credit bureau corrected / replied"], ["lender", "Lender replied"], ["rbi-ombudsman", "RBI Ombudsman decided"]],
-    job: [["employer", "Employer replied / paid"], ["labour", "Labour authority / controlling authority"], ["court", "Court / tribunal"]]
+    job: [["employer", "Employer replied / paid"], ["labour", "Labour authority / controlling authority"], ["court", "Court / tribunal"]],
+    train: [["irctc", "IRCTC refunded / replied"], ["railmadad", "After Rail Madad"], ["court", "Consumer commission"]]
   };
   var RESULTS = [["paid-full", "Paid / fixed in full"], ["paid-part", "Partly paid / fixed"], ["still-rejected", "Still refused"], ["no-reply", "No reply"]];
-  var OTEXT = { insurance: "the insurer, Bima Bharosa or the Ombudsman", pf: "EPFO", bank: "the bank, lender or RBI Ombudsman", credit: "the bureau, lender or RBI Ombudsman", job: "your employer or the labour authority" };
+  var OTEXT = { insurance: "the insurer, Bima Bharosa or the Ombudsman", pf: "EPFO", bank: "the bank, lender or RBI Ombudsman", credit: "the bureau, lender or RBI Ombudsman", job: "your employer or the labour authority", train: "IRCTC, the zonal railway or Rail Madad" };
   function stageKey(t) { return t === "health" || t === "life" ? "insurance" : t === "pay" || t === "loan" ? "bank" : STAGES[t] ? t : "insurance"; }
   function setOutcome(t) {
     var k = stageKey(t), st = $("oStage"), rs = $("oResult"); if (!st || !rs) return;
