@@ -25,20 +25,48 @@
 
   /* ---------- what kind of reply is this? ---------- */
   var K = {
-    paid: /\b(credited|refunded|reversed|has been (paid|settled|released|disbursed)|settled the claim|claim (is|has been) (approved|settled)|amount of (rs\.?|inr|₹)\s?[\d,]+[^.]{0,40}(paid|credited|transferred)|returned (your|the) (documents|papers|gold|ornaments)|(record|report|account status) (has been|is) (updated|corrected|rectified))\b/i,
+    paid: /\b(credited|refunded|reversed|(has|have) been (paid|settled|released|disbursed)|(is|are|was|were|been) (paid|settled|released|disbursed|returned)|settled the claim|settled for (rs\.?|inr|₹)\s?[\d,]+|claim (is|has been) (approved|settled)|amount of (rs\.?|inr|₹)\s?[\d,]+[^.]{0,40}(paid|credited|transferred)|returned (your|the) (documents|papers|gold|ornaments)|(record|report|account status) (has been|is) (updated|corrected|rectified)|(updated|corrected|rectified) (your |the )?(cibil |credit )?(record|report|information|data))\b/i,
     partial: /\b(partial(ly)?|part[- ]payment|balance amount|deduct(ed|ion)s?|disallow(ed|ance)|non[- ]?payable|less(er)? (amount|than)|proportionate|co-?pay(ment)?)\b/i,
     rejected: /\b(repudiat\w*|reject(ed|ion)|regret (to inform|that we are unable)|unable to (accede|consider|process|honou?r|accept|admit)|not (payable|admissible|tenable|covered)|declin(e|ed)|denied|(decision|stand) (is )?(upheld|maintained|stands|remains)|no (further )?(refund|compensation|amount) (is )?(due|payable)|we (stand|reiterate))\b/i,
     docs: /\b(submit|provide|share|furnish|send|upload|forward)\b[^.]{0,60}\b(documents?|papers|reports?|certificates?|proofs?|bills?|statements?|copy|copies|details)\b|\b(documents?|papers) (are |is )?(pending|awaited|required|missing)\b/i,
     holding: /\b(under (process|review|examination|investigation|verification)|being (examined|looked into|processed|reviewed)|forwarded (it |your \w+ )?to|(will|shall) (revert|get back|update you|contact you)|within \d+ (working |business )?days|in progress|we are (checking|looking into|working on))\b/i,
     closed: /\b(complaint|request|ticket|grievance|case)\b[^.]{0,30}\b(has been |is |stands )?(closed|resolved|disposed)\b/i
   };
+  /* "has NOT been credited", "will be credited", "yet to be refunded": a payment word that isn't a payment */
+  var NEG = /\b(not|never|no|yet to|yet not|unable to|cannot|can't|couldn't|won't|isn't|hasn't|haven't|wasn't|weren't|didn't|doesn't|neither|nor)\b[^.;!?\n]{0,40}$/i;
+  var FUT = /\b(will|shall|would|going to|to be|is being|are being|expected to|likely to|should be|may be|soon|once)\b[^.;!?\n]{0,30}$/i;
+  var NEG_AFTER = /^[^.;!?\n]{0,15}\b(yet|not)\b/i;
+  function paidSense(t, m) {
+    var before = t.slice(Math.max(0, m.index - 60), m.index) + " ", after = t.slice(m.index + m[0].length, m.index + m[0].length + 20);
+    /* only the current clause counts: "…delay, but the amount has been credited" is a real payment */
+    before = before.split(/\b(but|however|although|though|and now|now)\b|[,;:]/i).pop();
+    if (NEG.test(before) || NEG_AFTER.test(after)) return "neg";
+    if (FUT.test(before)) return "fut";
+    return "real";
+  }
+  var PROMISE = /\b(refund (has been |is )?initiated|initiated (the |your )?refund|has been initiated|will (reflect|be (processed|refunded|credited|paid|reversed|released|returned|updated)))\b/i;
+  var NOT_YOU = /^[^.;!?\n]{0,25}\bto the (beneficiary|payee|merchant|receiver|recipient|other (bank|account))\b/i;
+  function negatedAt(t, m) { var b = (t.slice(Math.max(0, m.index - 40), m.index) + " ").split(/[.;!?\n]/).pop(); return /\b(no|not|never|without|nil|zero)\b[^.;!?\n]{0,20}$/i.test(b); }
   function classify(t) {
-    var s = { paid: 0, partial: 0, rejected: 0, docs: 0, holding: 0, closed: 0 };
-    Object.keys(K).forEach(function (k) { var m = t.match(new RegExp(K[k].source, "gi")); s[k] = m ? m.length : 0; });
-    if (s.paid && s.partial) return "partial";
-    if (s.rejected && s.paid) return s.rejected > s.paid ? "rejected" : "paid";
+    var s = { paid: 0, partial: 0, rejected: 0, docs: 0, holding: 0, closed: 0, notpaid: 0, promised: 0 }, x;
+    Object.keys(K).forEach(function (k) {
+      if (k === "paid") return;
+      var g0 = new RegExp(K[k].source, "gi"), y;
+      while ((y = g0.exec(t)) !== null) { if (k === "partial" && negatedAt(t, y)) continue; s[k]++; }   /* "no deduction has been made" isn't a deduction */
+    });
+    var g = new RegExp(K.paid.source, "gi");
+    while ((x = g.exec(t)) !== null) {
+      if (NOT_YOU.test(t.slice(x.index + x[0].length, x.index + x[0].length + 40))) continue;   /* "credited to the beneficiary" – not money back to you */
+      var sense = paidSense(t, x); if (sense === "real") s.paid++; else if (sense === "neg") s.notpaid++; else s.promised++;
+    }
+    var pm = t.match(new RegExp(PROMISE.source, "gi")); s.promised += pm ? pm.length : 0;
+    /* part paid, part refused or still pending – e.g. "principal credited, but compensation denied" */
+    if (s.paid && (s.partial || s.rejected || s.notpaid || s.promised || s.holding)) return "partial";
     if (s.rejected) return "rejected";
     if (s.paid) return "paid";
+    if (s.partial) return "partial";
+    if (s.promised) return "promised";
+    if (s.notpaid) return "notpaid";
     if (s.docs) return "docs";
     if (s.holding) return "holding";
     if (s.closed) return "closed";
@@ -50,6 +78,8 @@
     rejected: ["Refused again", "v-uphill", "They have kept their decision against you."],
     docs: ["Asking for documents", "v-wait", "They want more documents or details before deciding."],
     holding: ["Holding reply", "v-wait", "They haven't decided – it's a 'we're looking into it' reply."],
+    promised: ["Payment promised, not made", "v-wait", "They say it will be paid – it hasn't been paid yet."],
+    notpaid: ["Not paid", "v-fix", "The reply says the money hasn't been paid or credited."],
     closed: ["Closed without a fix", "v-fix", "They've closed your complaint, but the reply doesn't say it was fixed."],
     unclear: ["Couldn't tell", "v-fix", "We couldn't tell from the text what they decided. Read it for words like rejected, paid, credited or pending."],
     none: ["No reply yet", "v-wait", "You haven't had an answer."]
@@ -70,6 +100,7 @@
         if (/\b(as per (our|company|bank|the) (norms|policy|procedure|records)|on (careful|due|detailed) (consideration|examination|scrutiny)|we regret)\b/i.test(t) && !specific) pts.push([true, "It reads like a standard template reply, without dealing with the points you raised."]);
       }
       if (kind === "docs") pts.push([null, "Send exactly what they asked for, by email or with a courier receipt, and keep proof of the date. " + (o.type === "insurance" ? "Under IRDAI's 2024 rules a claim can't be rejected just for want of documents, and the insurer should ask only for documents that relate to the claim." : "")]);
+      if (kind === "promised" || kind === "notpaid") pts.push([true, kind === "promised" ? "They accept the money is due. Keep this reply – it helps if you escalate." : "The reply confirms you haven't been paid. Keep it as proof."]);
       if (kind === "paid") pts.push([null, "Check your statement that the full amount actually arrived. " + (o.type === "insurance" ? "If it was paid late, you can ask for interest at bank rate + 2% for the delay." : o.type === "bank" || o.type === "credit" || o.type === "loan" ? "If it was late, RBI's compensation (₹100 a day for failed payments and credit reports, ₹5,000 a day for loan papers) is owed too – ask if it wasn't included." : "")]);
       var mentions = /ombudsman|bima bharosa|cms\.rbi|lokpal|epfigms|consumer commission|e-?jagriti|labour (commissioner|authority)/i.test(t);
       if ((kind === "rejected" || kind === "closed" || kind === "partial") && !mentions) pts.push([null, "The reply doesn't tell you where to go next. You can still escalate – see below."]);
@@ -79,6 +110,10 @@
     /* next step and deadline */
     if (kind === "paid") nextStep = "If everything you asked for has arrived, you're done. If something is missing (interest, compensation, part of the amount), write back once, then escalate.";
     else if (kind === "docs") nextStep = "Send the documents now and note the date. If they still don't decide, escalate.";
+    else if (kind === "promised") {
+      nextStep = "A promise isn't a payment. Check your statement on the date they gave. If the money hasn't arrived by then" + (opens ? " (or by " + fmt(opens) + ", 30 days after your complaint)" : "") + ", escalate.";
+      canEscalate = !!(opens && today >= opens);
+    } else if (kind === "notpaid") { canEscalate = true; nextStep = "The money still isn't with you, so the problem isn't solved. Ask them in writing for a date, and escalate if there's no fix."; }
     else if (kind === "none") {
       if (!o.complained) nextStep = "Enter the date you complained to see when you can escalate.";
       else if (today < opens) nextStep = "Wait until " + fmt(opens) + " (" + Math.ceil((opens - today) / DAY) + " day(s)). If there's still no reply then, you can escalate.";
@@ -100,7 +135,7 @@
     }
     if (deadline && deadline.d < today) pts.push([false, "The usual last date (" + fmt(deadline.d) + ") has passed. You can still file and explain the delay – the authority may accept it – but do it now."]);
 
-    var opensLater = opens && today < opens && (kind === "none" || kind === "holding") ? opens : null;
+    var opensLater = opens && today < opens && (kind === "none" || kind === "holding" || kind === "promised") ? opens : null;
     return { kind: kind, pts: pts, next: nextStep, deadline: deadline, opens: opensLater, canEscalate: canEscalate && kind !== "paid", route: r };
   }
 
@@ -111,7 +146,7 @@
     lines.push("");
     lines.push("1. I complained to " + r.who + (o.complained ? " on " + fmt(o.complained) : " on [date]") + (o.ref ? " (complaint no. " + o.ref + ")" : " (complaint no. [number])") + ".");
     if (o.noReply) lines.push("2. I have received no reply" + (o.complained ? " in " + Math.floor((new Date() - o.complained) / DAY) + " days" : "") + ".");
-    else lines.push("2. Their reply" + (o.replied ? " dated " + fmt(o.replied) : "") + " " + { rejected: "refused my request", partial: "settled only part of my claim", closed: "closed the complaint without fixing the problem", holding: "only said the matter is under process, without a decision", docs: "asked for documents, which I have provided", unclear: "did not resolve the problem", paid: "did not include everything due" }[a.kind] + " (copy attached).");
+    else lines.push("2. Their reply" + (o.replied ? " dated " + fmt(o.replied) : "") + " " + { rejected: "refused my request", partial: "settled only part of my claim", closed: "closed the complaint without fixing the problem", holding: "only said the matter is under process, without a decision", docs: "asked for documents, which I have provided", unclear: "did not resolve the problem", paid: "did not include everything due", promised: "said the amount would be paid, but it has not been paid", notpaid: "confirmed that the amount has not been paid" }[a.kind] + " (copy attached).");
     var n = 3;
     a.pts.filter(function (p) { return p[0] === true; }).forEach(function (p) { lines.push(n++ + ". " + p[1].replace(/ – point this out when you escalate\./, ".").replace(/^The reply/, "The reply")); });
     lines.push(n++ + ". [Explain in two or three lines why their decision is wrong – the facts and the rule. AtkaPaisa's checker gives you these points.]");
@@ -144,6 +179,7 @@
       h += '<h3>Draft for your escalation</h3><p class="muted small">Edit the parts in square brackets. Nothing here leaves your device.</p><textarea id="rcDraft" rows="12">' + esc(escalationText(o, a)) + "</textarea>";
       h += '<div class="row"><button class="btn ghost" type="button" id="rcCopy">Copy</button></div>';
     }
+    if (current && a.kind === "paid") h += '<p><label class="chk"><input type="checkbox" id="rcGot"> I checked my statement – the full amount has arrived</label></p>';
     if (current) h += '<div class="savecase"><button class="btn" type="button" id="rcSave">📌 Add this to my case</button> <span class="muted small" id="rcSaveNote">Updates “' + esc(current.title) + "” in My cases.</span></div>";
     h += '<p class="muted small">This reads the words in the reply; it can miss things. Always read the reply yourself. Not legal advice.</p>';
     out.innerHTML = h;
@@ -154,7 +190,8 @@
         var list = JSON.parse(localStorage.getItem(CASES) || "[]");
         list.forEach(function (c) {
           if (c.id !== current.id) return;
-          c.status = a.kind === "paid" ? "won" : a.canEscalate ? "replied" : c.status === "notsent" ? "waiting" : c.status;
+          var got = $("rcGot") && $("rcGot").checked;
+          c.status = got ? "won" : a.canEscalate || a.kind === "paid" ? "replied" : c.status === "notsent" ? "waiting" : c.status;
           var line = (o.noReply ? "No reply" : "Reply" + (o.replied ? " " + fmt(o.replied) : "")) + ": " + k[0] + ".";
           c.note = (c.note ? c.note + "\n" : "") + line;
           var isoOf = function (d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };

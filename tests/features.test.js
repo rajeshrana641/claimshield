@@ -258,3 +258,66 @@ test("bug: ticking 'No reply yet' ignores the hidden reply date and text", () =>
   assert.match(out, /No reply yet/);
   assert.doesNotMatch(out, /Refused again/);
 });
+
+/* ---------- reply wording that looks like a payment but isn't (review 19 Dec 2026) ---------- */
+test("reply: negation, promises and part-payments are not read as 'paid'", () => {
+  const W2 = page("reply-check/index.html", "reply.js").AtkaPaisaReply;
+  const want = {
+    "Your complaint has been rejected.": "rejected",
+    "Your refund has been credited.": "paid",
+    "Your refund is under process.": "holding",
+    "Your refund has not been credited.": "notpaid",
+    "Your refund is yet to be credited.": "notpaid",
+    "The amount hasn't been refunded.": "notpaid",
+    "Your refund has not been credited yet as it is under process.": "notpaid",
+    "Your refund will be credited.": "promised",
+    "Refund will be credited within 7 working days.": "promised",
+    "The amount shall be refunded once the bank confirms.": "promised",
+    "Principal credited, but compensation denied.": "partial",
+    "The amount was credited on 5 Dec but interest is not payable.": "partial",
+    "We regret the delay, but the amount has been credited to your account.": "paid",
+    "We have reversed the transaction.": "paid"
+  };
+  for (const t of Object.keys(want)) assert.equal(W2.classify(t), want[t], t);
+});
+test("reply: saving never marks a case resolved unless the person confirms the money arrived", () => {
+  const cs = [{ id: "p", created: 1, updated: 1, type: "pay", reason: "y_upi", title: "UPI", who: "SBI", level: "strong", status: "waiting", tl: [] }];
+  const run = (text, tick) => {
+    const w = page("reply-check/index.html", "reply.js", { query: "?case=p", storage: { "atkapaisa-cases": JSON.stringify(cs) } });
+    const doc = w.document;
+    doc.getElementById("rcComplained").value = plus(-40); doc.getElementById("rcReplied").value = plus(-2);
+    doc.getElementById("rcText").value = text; doc.getElementById("rcGo").click();
+    if (tick) doc.getElementById("rcGot").checked = true;
+    doc.getElementById("rcSave").click();
+    return JSON.parse(w.localStorage.getItem("atkapaisa-cases"))[0].status;
+  };
+  assert.notEqual(run("Your refund has not been credited."), "won");
+  assert.notEqual(run("Your refund will be credited."), "won");
+  assert.notEqual(run("Principal credited, but compensation denied."), "won");
+  assert.notEqual(run("Your refund has been credited."), "won");          // reader thinks paid, but not confirmed
+  assert.equal(run("Your refund has been credited.", true), "won");       // confirmed by the person
+});
+test("reply: wider set of tricky replies (self-review before release)", () => {
+  const W3 = page("reply-check/index.html", "reply.js").AtkaPaisaReply;
+  const want = {
+    "No deduction has been made and the full amount has been credited.": "paid",
+    "Your claim is not payable under the policy.": "rejected",
+    "We are unable to process the refund at this time.": "rejected",
+    "The refund was not processed due to a technical error and will be credited in 5 days.": "promised",
+    "Amount of Rs 5,000 has been credited. Compensation of Rs 1,000 will be credited separately.": "partial",
+    "Rs 5,000 credited. Your request for compensation has been declined.": "partial",
+    "Your refund has been initiated and will reflect in 5-7 working days.": "promised",
+    "Refund initiated.": "promised",
+    "The transaction was successful and amount credited to the beneficiary, hence no refund is due.": "rejected",
+    "Kindly note your complaint has been resolved.": "closed",
+    "Your account has been credited with Rs 100 compensation; the principal of Rs 10,000 is under investigation.": "partial",
+    "Please share the bank statement to process your refund.": "docs",
+    "Your gold ornaments have been returned.": "paid",
+    "Your gold ornaments have not been returned yet.": "notpaid",
+    "We have updated your CIBIL record.": "paid",
+    "Your refund has been credited. It may take 2 days to reflect.": "paid",
+    "Claim settled for Rs 80,000 after deduction of non-payable items.": "partial",
+    "There is no co-payment; the claim has been settled in full.": "paid"
+  };
+  for (const t of Object.keys(want)) assert.equal(W3.classify(t), want[t], t);
+});
