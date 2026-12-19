@@ -12,7 +12,6 @@ CS.SOURCES = {
   lateSC: { t: "Deccan Herald – Supreme Court: claim can't be rejected for delay if the delay is explained", u: "https://www.deccanherald.com/india/insurer-cant-deny-claim-over-2028123" },
   noDocs2: { t: "Outlook Business – IRDAI: no claim shall be rejected for want of documents", u: "https://www.outlookbusiness.com/personal-finance/insurance/no-claim-shall-be-rejected-for-want-of-documents-this-is-what-it-means-for-you" },
   rajyaSabhaInterest: { t: "Rajya Sabha answer (Feb 2025) – interest at bank rate + 2% on delayed claims; ombudsman award penalty", u: "https://rsdebate.nic.in/bitstream/123456789/757783/1/PQ_267_04022025_U235_p352_p353.pdf" },
-  thirtyDays: { t: "InsuranceDekho – penal interest if not settled within 30 days of last document", u: "https://www.insurancedekho.com/health-insurance/news/irdai-issues-new-health-insurance-guidelines-to-protect-the-policyholders-283" },
   cashless: { t: "IRDAI Master Circular on Health Insurance Business (29 May 2024) – cashless decision in 1 hour, discharge in 3 hours", u: "https://irdai.gov.in/document-detail?documentId=4942918" },
   noDocsRejection: { t: "IRDAI Master Circular on Health Insurance Business (29 May 2024) – no claim rejected for want of documents", u: "https://irdai.gov.in/document-detail?documentId=4942918" },
   proportionate: { t: "IRDAI circular (2020) on proportionate deduction – text via TaxGuru", u: "https://taxguru.in/?p=725992" },
@@ -48,7 +47,9 @@ CS.SOURCES = {
   wages45: { t: "Code on Wages, 2019 (India Code) – s.45: claim by the employee, compensation up to ten times, three-year limit", u: "https://www.indiacode.nic.in/bitstream/123456789/15793/1/aA2019-29.pdf" },
   wagesParts: { t: "JSA (via ET) – which parts of the F&F count as 'wages' for the two-day rule", u: "https://www.jsalaw.com/?p=55692" },
   gratuity: { t: "Code on Social Security, 2020 (India Code) – ss.53–58: gratuity, 30-day payment, interest on delay", u: "https://www.indiacode.nic.in/bitstream/123456789/16823/1/aA2020-36.pdf" },
+  gratuityCap: { t: "Ministry of Labour – FAQs on Labour Codes: maximum gratuity as notified, currently ₹20 lakh", u: "https://labour.gov.in/en/faqs-labour-codes" },
   gratuityLKS: { t: "Lakshmikumaran & Sridharan – gratuity under the Code on Social Security (5 years / 1 year fixed-term, ₹20 lakh ceiling)", u: "https://employmentlaw.lkslaw.com/gratuity-guide-2025" },
+  rbiGold: { t: "RBI (Lending Against Gold and Silver Collateral) Directions, 2025 – return pledged gold same day, at most 7 working days; ₹5,000/day for delay", u: "https://rbi.org.in/Scripts/NotificationUser.aspx?Id=12859&Mode=0" },
   rbiDocs: { t: "RBI circular (13 Sep 2023) – release property documents within 30 days of loan closure, ₹5,000/day compensation", u: "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12535&Mode=0" },
   rbiOmbReport: { t: "Moneylife – RBI Ombudsman report 2025-26: loan closure, NOC and recovery after repayment", u: "https://www.moneylife.in/article/digital-payment-failures-and-loan-closure-woes-drive-rbi-ombudsman-complaints-to-368-lakh/82351.html" },
   rbiCredit: { t: "RBI – ₹100/day compensation for delayed credit information correction", u: "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12554&Mode=0" },
@@ -122,7 +123,7 @@ Object.assign(CS.REASONS, {
   j_ff: { name: "Final salary / full and final (F&F) not paid", kw: ["full and final", "f&f", "fnf", "final settlement", "last salary", "not paid"] },
   j_short: { name: "F&F paid, but less / unexplained deductions", kw: ["deduct", "recovery", "notice pay", "shortfall", "less"] },
   j_gratuity: { name: "Gratuity not paid", kw: ["gratuity"] },
-  n_docs: { name: "Property / vehicle papers not returned after closing the loan", kw: ["title deed", "sale deed", "original documents", "property papers", "form 35", "hypothecation", "documents"] },
+  n_docs: { name: "Property / vehicle papers or pledged gold not returned after closing the loan", kw: ["title deed", "sale deed", "original documents", "property papers", "form 35", "hypothecation", "documents", "pledged gold", "gold ornaments", "gold jewellery"] },
   n_noc: { name: "No NOC / closure letter after full repayment", kw: ["noc", "no objection", "closure letter", "no dues"] },
   n_recovery: { name: "Still getting recovery calls / EMI debits after closing", kw: ["recovery", "overdue", "emi", "bounce", "agent"] }
 });

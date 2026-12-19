@@ -154,8 +154,8 @@ test("health claim delay: 40 days → strong; 10 days → not due yet", () => {
   assert.equal(run(kase("health", "delay", { daysSinceDocs: 40 })).level, "strong");
   assert.equal(run(kase("health", "delay", { daysSinceDocs: 10 })).level, "wait");
 });
-test("health: rejected for want of documents → strong", () => {
-  assert.equal(run(kase("health", "documents", { docsNow: "yes" })).level, "strong");
+test("health: rejected for want of documents, all papers had been sent, no clause quoted → strong", () => {
+  assert.equal(run(kase("health", "documents", { docsSent: "yes", docsNow: "yes", clause: "no" })).level, "strong");
 });
 test("health: room rent cut applied to medicines → strong", () => {
   assert.equal(run(kase("health", "roomrent", { deductOnExcluded: "yes" })).level, "strong");

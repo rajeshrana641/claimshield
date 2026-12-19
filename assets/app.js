@@ -50,7 +50,7 @@
     if (qr && R[qr]) Object.keys(CS.REASONS_BY_TYPE).forEach(function (t) { if (CS.REASONS_BY_TYPE[t].indexOf(qr) >= 0) qt = t; });
     document.querySelectorAll('input[name="ctype"]').forEach(function (r) { r.addEventListener("change", function () { setType(r.value, false); }); });
     $("reason").addEventListener("change", showSpecific);
-    document.querySelectorAll('input[name="siUp"]').forEach(function (r) { r.addEventListener("change", showSpecific); });
+    document.querySelectorAll('input[name="siUp"], input[name="loanKind"]').forEach(function (r) { r.addEventListener("change", showSpecific); });
     document.querySelectorAll('input[name="situation"]').forEach(function (r) { r.addEventListener("change", onSituation); });
     $("letterText").addEventListener("input", function () { detectAll(); });
     $("letterFile").addEventListener("change", function (ev) { var f = ev.target.files && ev.target.files[0]; if (f) readFile(f); });
@@ -82,6 +82,7 @@
       el.hidden = el.getAttribute("data-for").split(" ").indexOf(k) < 0;
     });
     var si = document.querySelector("[data-si]"); if (si) si.hidden = radio("siUp") !== "yes";
+    var gd = document.querySelector("[data-gold]"); if (gd) gd.hidden = !(radio("loanKind") === "gold" && (k === "n_docs" || k === "n_noc"));
   }
 
   /* ---------- read the rejection letter ---------- */
@@ -222,7 +223,7 @@
     }
     if (TYPE === "credit") { note("Looks like a credit report problem. Pick what's wrong below."); return; }
     if (TYPE === "job") { if (/gratuity/.test(lt)) $("reason").value = "j_gratuity"; else if (/deduct|recover|less/.test(lt)) $("reason").value = "j_short"; else $("reason").value = "j_ff"; fillIfEmpty("lastDay", isoDate(t)); showSpecific(); note("Looks like dues after leaving a job. Add your last working day below, then tap Check."); return; }
-    if (TYPE === "loan") { if (/recover|overdue|emi|bounce|agent/.test(lt)) $("reason").value = "n_recovery"; else if (/deed|original|papers|documents|hypothecation|form 35/.test(lt)) $("reason").value = "n_docs"; else $("reason").value = "n_noc"; showSpecific(); note("Looks like a closed-loan problem. Add the date you repaid it, then tap Check."); return; }
+    if (TYPE === "loan") { if (/recover|overdue|emi|bounce|agent/.test(lt)) $("reason").value = "n_recovery"; else if (/deed|original|papers|documents|hypothecation|form 35|gold|ornament|jewell?ery/.test(lt)) { $("reason").value = "n_docs"; if (/gold|ornament|jewell?ery/.test(lt)) setRadio("loanKind", "gold"); } else $("reason").value = "n_noc"; showSpecific(); note("Looks like a closed-loan problem. Add the date you repaid it, then tap Check."); return; }
     if (TYPE === "pf") { var u = t.match(/\b(\d{12})\b/); if (u) fillIfEmpty("uan", u[1]); }
     detectFromText();
   }
@@ -257,8 +258,10 @@
         } else if (c.pedDisclosed === "no") {
           if (c.pedWhen === "before36") good("The condition was diagnosed or treated more than 36 months before the policy started. Under IRDAI's definition, that is not a pre-existing disease.", "irdaiFaq", 3, "The condition was diagnosed/treated more than 36 months before the policy commenced, so it does not meet IRDAI's definition of a pre-existing disease.");
           else if (c.pedWhen === "never") good("The condition was never diagnosed or treated before the policy began. A disease you didn't know about can't be 'non-disclosed' – ask the insurer for the evidence it relied on.", "lokSabhaRejection", 3, "The condition was neither diagnosed nor treated before the policy commenced, so there was nothing to disclose. Please share the evidence relied on for treating it as pre-existing.");
+          else if (c.pedWhen === "notsure" || !c.pedWhen) info("Find out when the condition was first diagnosed or treated (old prescriptions, reports). That decides this case: more than 36 months before the policy, or never before it, is in your favour.", "irdaiFaq");
           else if (m === null || m < 60) bad("You didn't declare a condition that was diagnosed within 36 months before the policy started. Inside the first 60 months, insurers can lawfully reject for this, so this is the hardest kind of case.", "moratorium", 3);
         }
+        else info("Check your proposal form (ask the insurer for a copy) to see whether this condition was declared – that decides most of this case.", "irdaiFaq");
         gather.push("Old prescriptions or reports showing when the condition was first diagnosed (or a doctor's letter saying it was not known before)");
         gather.push("Your proposal form (ask the insurer for a copy – it shows exactly what you were asked)");
         break;
@@ -268,6 +271,8 @@
         if (need && need > 36) good("Your policy states a " + need + "-month waiting period. IRDAI caps specific-disease and PED waiting periods at 36 months (for existing policies, from renewal after April 2024).", "irdaiFaq", 3, "The waiting period applied (" + need + " months) exceeds the 36-month maximum permitted by IRDAI.");
         if (m !== null && need && m >= Math.min(need, 36)) good("You had " + m + " months of continuous cover at admission, which covers the waiting period.", "irdaiFaq", 4, "On the date of admission the insured had " + m + " months of continuous cover, which covers the applicable waiting period.");
         else if (m !== null && need) bad("You had " + m + " months of cover, less than the " + Math.min(need, 36) + "-month waiting period. Unless earlier cover counts, the rejection may be valid.", "irdaiFaq", 3);
+        if (!need) info("Enter the waiting period your policy or the letter states – that's what decides whether it was over at admission. IRDAI caps it at 36 months.", "irdaiFaq");
+        else if (m === null) info("Enter the policy start date (or months of continuous cover) to check whether the " + Math.min(need, 36) + "-month waiting period was over.", "irdaiFaq");
         if (c.ported === "yes") good("You ported or migrated from an earlier policy. The new insurer must credit the waiting period you already served, as long as there was no break.", "portability", 3, "The policy was ported/migrated without a break. Under IRDAI portability rules, credit for the waiting period already served must be given.");
         gather.push("Policy schedules for every year of continuous cover, including the old insurer's if you ported");
         break;
@@ -282,8 +287,10 @@
         break;
 
       case "documents":
-        good("IRDAI's 2024 master circulars say no claim shall be rejected for 'want of documents' – the insurer should ask only for documents directly related to the claim, not reject.", "noDocsRejection", 4, "Under IRDAI's 2024 master circulars, no claim shall be rejected for want of documents.");
+        good("IRDAI's 2024 master circulars say no claim shall be rejected for 'want of documents' – the insurer should ask only for documents directly related to the claim, not reject.", "noDocsRejection", c.docsSent === "yes" ? 4 : 2, "Under IRDAI's 2024 master circulars, no claim shall be rejected for want of documents.");
         info("The same rule as reported when the circular came out.", "noDocs2");
+        if (c.docsSent === "no") info("You hadn't sent everything it asked for. The rejection still shouldn't stand, but the insurer can't pay without the papers it genuinely needs – send them now and ask it to reopen the claim.", "noDocsRejection");
+        else if (c.docsSent === "notsure") info("Check your emails or courier receipts for what you sent and when. If you had sent everything, say so with dates – that makes your complaint much stronger.", null);
         if (c.docsNow === "yes") good("You have the documents now – send them with your complaint and ask for the claim to be reopened.", null, 1, "The documents requested are enclosed. Please reopen and settle the claim.");
         gather.push("The documents the insurer says are missing, plus proof of when you sent earlier documents (email or courier receipt)");
         break;
@@ -319,7 +326,7 @@
 
       case "delay":
         if (c.daysSinceDocs !== null && c.daysSinceDocs > 30) good("It's been " + c.daysSinceDocs + " days since you gave the last document. Insurers must decide within 30 days, and owe interest at bank rate + 2% for any delay.", "rajyaSabhaInterest", 4, "The last document was submitted " + c.daysSinceDocs + " days ago. IRDAI requires a decision within 30 days of the last document and interest at bank rate + 2% for any delay.");
-        else if (c.daysSinceDocs !== null) info("It's been " + c.daysSinceDocs + " days since the last document. The insurer has up to 30 days; after that interest at bank rate + 2% starts.", "thirtyDays");
+        else if (c.daysSinceDocs !== null) info("It's been " + c.daysSinceDocs + " days since the last document. The insurer has up to 30 days; after that interest at bank rate + 2% starts.", "rajyaSabhaInterest");
         else info("Insurers must decide within 30 days of the last document, and pay interest at bank rate + 2% for delays. Enter the date you sent the last document to see where you stand.", "rajyaSabhaInterest");
         gather.push("Proof of the date you submitted the last document (email, courier receipt, TPA acknowledgement)");
         break;
@@ -336,8 +343,9 @@
     }
 
     if (c.reason !== "cashless" && c.reason !== "delay") {
-      if (c.clause !== "yes") good("The letter doesn't quote a specific policy clause. A rejection must be explained with reference to the specific terms of the policy and approved by the insurer's claims review committee – ask for both.", "lokSabhaRejection", 2, "Your letter does not cite the specific policy clause relied on. A repudiation must give detailed reasons with reference to the specific terms and conditions of the policy, and requires the approval of the insurer's Product Management Committee / Claims Review Committee.");
-      else info("The letter quotes a clause. Read that clause in your policy wording: arguments that it doesn't fit your treatment are the strongest you have.", null);
+      if (c.clause === "no") good("The letter doesn't quote a specific policy clause. A rejection must be explained with reference to the specific terms of the policy and approved by the insurer's claims review committee – ask for both.", "lokSabhaRejection", 2, "Your letter does not cite the specific policy clause relied on. A repudiation must give detailed reasons with reference to the specific terms and conditions of the policy, and requires the approval of the insurer's Product Management Committee / Claims Review Committee.");
+      else if (c.clause === "yes") info("The letter quotes a clause. Read that clause in your policy wording: arguments that it doesn't fit your treatment are the strongest you have.", null);
+      else info("Check whether the letter names a specific policy clause or exclusion number. If it doesn't, that's a point in your favour – a rejection must say which term it relies on.", "lokSabhaRejection");
     }
 
     if (c.claimed && c.claimed > 5000000) notes.push("Your claim is above ₹50 lakh, which is the Ombudsman's limit. Your route after the insurer is the consumer commission (e-Jagriti)." + src("ejagriti"));
@@ -349,6 +357,7 @@
     gather.unshift("Rejection letter, policy schedule + full wording, claim form copy");
     var level = score >= 4 ? "strong" : score >= 1 ? "fair" : "uphill";
     if (c.reason === "cashless") level = "fair";
+    if (c.reason === "documents" && c.docsSent === "no" && level === "strong") level = "fair";
     if (c.reason === "delay" && c.daysSinceDocs !== null && c.daysSinceDocs <= 30) level = "wait";
     return { level: level, pts: pts, gather: gather, notes: notes };
   }
@@ -374,6 +383,8 @@
       (c.type === "life" ? "I am writing about the claim under the life insurance policy of " + pat + (c.event ? " (date of death " + fmt(c.event) + ")" : "") + ", for " + amt + "." : "I am writing about the claim for " + pat + ", admitted to " + hosp + " on " + adm + ", for " + amt + ".") + " By your letter dated " + dec + " you communicated the " + what + (c.reasonName ? ", citing: " + c.reasonName : "") + ".", "",
       "I request a review for the following reasons:", grs || "1. [Your reasons]", "",
       "I request that you:",
+      c.situation === "cashless" ? "a) settle my reimbursement claim for the bill I paid, and state in writing why cashless was refused;" :
+      c.situation === "partial" ? "a) pay the balance of the claim, with interest at bank rate + 2% if it is paid after the 30 days IRDAI allows;" :
       "a) reconsider and settle the claim in full, with interest at bank rate + 2% for the delay as required by IRDAI;",
       "b) if you maintain the decision, give me in writing the exact policy clause relied on, the evidence for it, and a copy of the approval of your Claims Review Committee.", "",
       "Please reply within 14 days. If the matter is not resolved, I will escalate it to IRDAI's Bima Bharosa portal and the Insurance Ombudsman.", "",
@@ -387,7 +398,7 @@
       "Insurer's reason (" + dec + "): " + (c.reasonName || "[reason]") + ".",
       "My grounds: " + (gl.map(function (p) { return p.l; }).join(" ") || "[your reasons]"),
       "I complained to the insurer's grievance officer on [date] and [have not received a reply within 14 days / am not satisfied with the reply dated ___].",
-      "Relief sought: settlement of the claim in full with interest for the delay."
+      "Relief sought: " + (c.situation === "cashless" ? "settlement of the reimbursement claim for the bill I paid, and the reason for the cashless denial in writing." : c.situation === "partial" ? "payment of the balance of the claim, with interest for the delay." : "settlement of the claim in full with interest for the delay.")
     ].join("\n\n");
 
     var o = [
@@ -404,7 +415,7 @@
       "   b) The period of one year has not elapsed from the date of the insurer's rejection or final reply.",
       "   c) The matter is not pending before, and has not been decided by, any court, consumer forum or arbitrator.",
       "10. Facts and grounds:", grs || "[Your grounds]",
-      "11. Relief sought: " + amt + " (less amount already paid) with interest at bank rate + 2% for the delay.", "",
+      "11. Relief sought: " + amt + (paid ? " (less " + paid + " already paid)" : c.situation === "partial" ? " (less amount already paid)" : "") + (c.situation === "cashless" ? " as reimbursement of the bill paid." : " with interest at bank rate + 2% for the delay."), "",
       "Declaration: The information given above is true to the best of my knowledge.", "",
       "Date: " + today + "        Signature: " + who
     ].join("\n");
@@ -448,7 +459,7 @@
       e.info("Ask the insurer for the exact policy clause and evidence in writing. A life policy over three years old can't be questioned on any ground.", "sec45");
     }
     e.gather.unshift("Rejection letter, policy document, death certificate, claim form copy");
-    if (c.clause !== "yes" && c.reason !== "l_delay") e.good("The letter doesn't quote the exact ground and clause. Ask for both in writing.", "sec45", 1);
+    if (c.clause === "no" && c.reason !== "l_delay") e.good("The letter doesn't quote the exact ground and clause. Ask for both in writing.", "sec45", 1);
     if (c.claimed && c.claimed > 5000000) e.notes.push("The claim is above ₹50 lakh, the Ombudsman's limit. After the insurer, the route is the consumer commission (e-Jagriti)." + src("ejagriti"));
     /* past the 15-day limit but possibly under investigation, or a grace-period lapse: depends on the papers, not a lost cause */
     if (c.reason === "l_delay" && c.daysSinceDocs !== null && c.daysSinceDocs > 15 && c.daysSinceDocs <= 45) return e.done("fair");
@@ -540,7 +551,7 @@
         "My employment ended on " + fmt(c.lastDay) + " after " + (yrs !== null ? yrs + " years of " : "") + "continuous service. Under sections 53 and 56 of the Code on Social Security, 2020, gratuity was payable within 30 days, i.e. by " + fmt(c.due) + ". It " + (c.paidOn ? "was paid only on " + fmt(c.paidOn) : "has still not been paid") + ", a delay of " + gl + " day(s). I request " + (c.paidOn ? "" : "immediate payment of the gratuity and ") + "simple interest for the delay as the Code provides.");
       else if (c.paidOn) { e.info("Your gratuity was paid on " + fmt(c.paidOn) + ", within the 30 days allowed (by " + fmt(c.due) + "), so no interest for delay is due. If the amount looks short, check it against the estimate.", "gratuity"); if (est) e.info("Rough estimate for comparison: " + rupees(est) + " (15 days' wages × " + full + " completed years).", "gratuityLKS"); return e.done("none"); }
       else e.info("The employer has 30 days from your exit to pay gratuity – until " + fmt(c.due) + ". After that, interest is due.", "gratuity", "Please pay my gratuity by " + fmt(c.due) + ", within the 30 days the Code on Social Security, 2020 allows.");
-      if (est) e.info("Rough estimate: 15 days' wages for each completed year (a part-year over six months counts) = " + rupees(c.basic) + " × 15 ÷ 26 × " + full + " = " + rupees(est) + (est >= 2000000 ? " (capped at ₹20 lakh)" : "") + ". The new codes count more of your pay as wages, so the real figure can be higher.", "gratuityLKS",
+      if (est) e.info("Rough estimate: 15 days' wages for each completed year (a part-year over six months counts) = " + rupees(c.basic) + " × 15 ÷ 26 × " + full + " = " + rupees(est) + (est >= 2000000 ? " (capped at ₹20 lakh, the limit the Central Government has notified)" : "") + ". The new codes count more of your pay as wages, so the real figure can be higher.", est >= 2000000 ? "gratuityCap" : "gratuityLKS",
         "By my calculation the gratuity payable is about " + rupees(est) + " (15 days' wages × " + full + " completed years).");
       e.gather.push("Appointment letter and relieving letter (your dates of service)", "Last 3 pay slips (basic + DA)", "Your written request for gratuity (email is fine)");
       return e.done(gl > 0 ? "strong" : "wait");
@@ -552,6 +563,7 @@
       "My last working day was " + fmt(c.lastDay) + ". Under section 17(2) of the Code on Wages, 2019 (in force from 21 November 2025), the wages payable on resignation had to be paid within two working days, i.e. by " + fmt(c.due) + ". " + (c.paidOn ? "They were paid only on " + fmt(c.paidOn) : "They have still not been paid") + ", " + late + " day(s) late.");
     else if (c.paidOn && c.reason !== "j_short") { e.info("Your final wages were paid on " + fmt(c.paidOn) + ", within two working days of your last day (by " + fmt(c.due) + "), so they weren't late. If something is missing from the amount, pick \"F&F paid, but less / unexplained deductions\" instead.", "wagesLL"); return e.done("none"); }
     else e.info("Your wages are due within two working days of your last day – about " + fmt(c.due) + ".", "wagesLL", "Please pay my final wages by " + fmt(c.due) + ", within the two working days required by section 17(2) of the Code on Wages, 2019.");
+    if (c.lastDay >= WAGE_CODE_START) e.info("Working days here are Monday to Friday. If your office works Saturdays the deadline is a day earlier; a holiday pushes it later.", "wagesLL");
     e.info("This applies to every employee, whatever the salary or designation – not only to workers.", "wagesAll");
     e.info("If it isn't paid, you can file a claim yourself before the authority under section 45. It can order compensation of up to ten times the amount, and you have three years to file.", "wages45",
       "If the amount is not paid within 7 days, I will file a claim before the authority under section 45 of the Code on Wages, 2019, which may also award compensation.");
@@ -584,9 +596,11 @@
       return e.done("fair");
     }
     if (!c.closed) { e.info("Enter the date you fully repaid the loan to work out the deadline and compensation.", "rbiDocs"); e.gather.push("Closure letter or final payment receipt"); return e.done("fair"); }
+    if (c.loanKind === "gold") return evalGold(c, e);
     var extra = c.docsLost === "yes" ? 30 : 0;
     c.due = addDays(c.closed, 30 + extra);
     if (addDays(c.closed, 30) < DOCS_RULE_START) {
+      c.due = null;
       e.info("RBI's ₹5,000/day rule covers cases where the papers fell due on or after 1 Dec 2023. Yours were due earlier, so ask for them under the fair practices code – the letter below still works.", "rbiDocs",
         "I fully repaid the loan on " + fmt(c.closed) + ". Please release all my original property documents and remove the charge without further delay.");
       e.gather.push("Closure letter or final payment receipt", "Loan sanction letter");
@@ -603,6 +617,29 @@
     e.info("The compensation is for delay caused by the lender. You can collect the papers from the branch where the loan was serviced or another office that holds them.", "rbiDocs");
     e.gather.push("Closure / foreclosure letter or final payment receipt", "Loan sanction letter (it states where and when papers are returned)", "Loan account statement showing nil balance");
     return e.done(late > 0 ? "strong" : "wait");
+  }
+
+  /* gold / silver jewellery loans: RBI (Lending Against Gold and Silver Collateral) Directions, 2025 – in force no later than 1 Apr 2026.
+     Loans sanctioned before a lender adopted them stay under the older instructions, which set no fixed number of days. */
+  var GOLD_RULE_START = new Date(2026, 3, 1);
+  function evalGold(c, e) {
+    e.gather.push("Gold loan pledge card / receipt listing each item and its weight", "Closure receipt or statement showing the loan fully repaid");
+    if (c.goldTaken === "before" || c.closed < GOLD_RULE_START) {
+      e.info("RBI's 7-working-day rule (with ₹5,000 a day for delay) covers gold loans taken under its 2025 directions, which lenders had to adopt by 1 Apr 2026. " + (c.goldTaken === "before" ? "Your loan was taken earlier" : "Your loan was closed before then") + ", so the older instructions apply and they set no fixed number of days – unless your lender adopted the new rules earlier. Ask in writing for the gold to be returned at once.", "rbiGold",
+        "I fully repaid my gold loan on " + fmt(c.closed) + ". Please return all my pledged jewellery immediately, in the same condition, and tell me in writing the date on which it will be handed back.");
+      return e.done("fair");
+    }
+    c.due = addWorkdays(c.closed, 7);
+    var end = c.docsGot || c.today, late = Math.floor((end - c.due) / DAY), unsure = c.goldTaken !== "after";
+    if (late > 0) e.good("After full repayment, RBI's gold-loan rules say the pledged gold must be returned the same day, and within <b>7 working days</b> at most – here by about " + fmt(c.due) + ". It's " + late + " day(s) late" + (c.docsGot ? "" : " and still not returned") + ", so the lender owes ₹5,000 for each day of delay it caused: " + rupees(late * 5000) + " so far.", "rbiGold", 5,
+      "I fully repaid my gold loan on " + fmt(c.closed) + ". Under the Reserve Bank of India (Lending Against Gold and Silver Collateral) Directions, 2025, the pledged collateral had to be released on the day of repayment and in any case within seven working days, i.e. by " + fmt(c.due) + ". " + (c.docsGot ? "It was returned only on " + fmt(c.docsGot) : "It has still not been returned") + ", " + late + " day(s) late. I request " + (c.docsGot ? "" : "immediate return of all my pledged items and ") + "compensation of ₹5,000 for each day of delay (" + rupees(late * 5000) + " so far).");
+    else if (c.docsGot) { e.info("Your gold was returned on " + fmt(c.docsGot) + ", within 7 working days (by " + fmt(c.due) + "), so the ₹5,000-a-day compensation doesn't apply. Check every item against your pledge card.", "rbiGold"); return e.done("none"); }
+    else e.info("Your gold should come back the same day you repay, and within 7 working days at most – by about " + fmt(c.due) + ". After that the lender owes ₹5,000 a day for any delay it causes.", "rbiGold",
+      "I fully repaid my gold loan on " + fmt(c.closed) + ". Please return all my pledged items by " + fmt(c.due) + ", within the seven working days RBI's gold-loan directions allow.");
+    e.info("Working days here are Monday to Friday; a bank holiday can push the date by a day. If any item is lost, damaged or lighter than when you pledged it, RBI requires the lender's policy to pay you fair compensation – ask for it in writing.", "rbiGold");
+    if (unsure) e.notes.push("This rule covers gold loans taken after your lender adopted RBI's 2025 directions (by 1 Apr 2026 at the latest). If you took the loan before that, the older instructions apply and set no fixed number of days – check the date on your pledge card." + src("rbiGold"));
+    if (late > 0) return e.done(unsure ? "fair" : "strong");
+    return e.done("wait");
   }
 
   /* ---------- train ticket refunds (Railway refund rules, 2015, as amended) ---------- */
@@ -672,6 +709,12 @@
       if (r === "t_lower" && c.travelled === "no") {
         e.good("If you were given a lower class (or no room) and chose not to travel, the fare is refundable – but the TDR must be filed <b>within 3 hours of the train's actual departure</b> from your station.", "railTdrTimes", 4,
           "I was not provided accommodation in the class booked on train " + (c.trainNo || "[train no.]") + (c.dep ? " of " + fmt(c.dep) : "") + " and did not travel. The fare is refundable under the Railway refund rules.");
+        if (c.dep) {
+          var lim = new Date(c.dep.getTime() + ((c.delayHrs || 0) + 3) * HOUR);
+          if (c.dep.timeKnown && c.now > lim && c.delayHrs === null) { e.info("If the train left on time, the 3-hour window closed at about " + fmtT(lim) + ". If it left late, you have 3 hours from when it actually left – enter the delay above to check.", "railTdrTimes"); return e.done("fair"); }
+          if (c.dep.timeKnown && c.now > lim) { e.bad("By the times entered, the 3-hour window after the train left (until about " + fmtT(lim) + ") has passed. You can still write to IRCTC and Rail Madad, but a late claim is usually refused.", "railTdrTimes", 7); return e.done("uphill"); }
+          e.good("<b>Deadline: file by about " + fmtT(lim) + "</b> – 3 hours after the train's actual departure" + (c.delayHrs ? " (it left about " + c.delayHrs + " hours late)" : "") + ".", "railTdrTimes", 2);
+        }
         return e.done("strong");
       }
       var what = r === "t_ac" ? "the AC didn't work" : "you had to travel in a lower class";
@@ -777,7 +820,7 @@
           "Loan account: " + (c.claim || "[loan account no.]") + "   Fully repaid on: " + (c.closed ? fmt(c.closed) : "[date]"), "", "Please resolve within 30 days. Otherwise I will approach the RBI Ombudsman under the Integrated Ombudsman Scheme.", sign(c)].join("\n")],
         ["RBI Ombudsman (CMS)", ["Complaint against: " + ln, "Category: Loans – " + c.reasonName, "", gr, "",
           "I complained to the lender on [date], complaint no. [number], and [received no reply within 30 days / the reply dated ___ is not satisfactory].",
-          "Relief sought: " + (c.reason === "n_recovery" ? "stop recovery, refund of wrong debits and written confirmation of closure" : "release of my documents / NOC" + (c.reason !== "n_noc" || c.loanKind !== "personal" ? " and compensation of ₹5,000 per day of delay" : "")) + "."].join("\n")]];
+          "Relief sought: " + (c.reason === "n_recovery" ? "stop recovery, refund of wrong debits and written confirmation of closure" : (c.loanKind === "gold" ? "return of my pledged gold" : "release of my documents / NOC") + (c.loanKind === "gold" && (c.goldTaken === "before" || (c.closed && c.closed < GOLD_RULE_START)) ? "" : c.reason !== "n_noc" || c.loanKind !== "personal" ? " and compensation of ₹5,000 per day of delay" : "")) + "."].join("\n")]];
     }
     if (c.type === "train") {
       var pnrLine = "PNR: " + (c.pnr || "[PNR]") + "   Train: " + (c.trainNo || "[train no.]") + "   Journey date: " + (c.dep ? fmt(c.dep) : "[date]") + "   Fare: " + (c.fare ? rupees(c.fare) : "[amount]");
@@ -834,7 +877,10 @@
     if (c.type === "loan") {
       var ld = c.due || t;
       return [
-        { d: ld, t: c.reason === "n_recovery" ? "Ask the lender to stop recovery and confirm closure in writing." : "Lender's deadline to return your papers / NOC. After this, ₹5,000 a day is owed for its delay (secured loans)." },
+        { d: ld, t: c.reason === "n_recovery" ? "Ask the lender to stop recovery and confirm closure in writing."
+          : !c.due ? (c.loanKind === "gold" ? "Ask the lender in writing to return your pledged gold now." : "Ask the lender in writing for your NOC / closure letter and papers now.")
+          : c.loanKind === "gold" ? "Lender's deadline to return your pledged gold (7 working days). After this, ₹5,000 a day is owed for its delay."
+          : "Lender's deadline to return your papers. After this, ₹5,000 a day is owed for its delay." },
         { d: t, t: "Send the letter to the lender's grievance / nodal officer and note the complaint number." },
         { d: addDays(t, 30), t: "No reply in 30 days, or a bad reply? File on cms.rbi.org.in (RBI Ombudsman, free)." },
         { d: addDays(t, 30 + 85), t: "Last safe week to file with the RBI Ombudsman (90 days after the timeline ends or the last reply)." }];
@@ -926,7 +972,7 @@
     return {
       type: TYPE, event: ev, filed: parseDate("pfDate"), txn: parseDate("txnDate"), reversed: parseDate("revDate"), amount: num("txnAmt"),
       lastDay: parseDate("lastDay"), paidOn: parseDate("paidDate"), dues: num("duesAmt"), employer: val("employer"), years: num("svcYears"), basic: num("lastBasic"),
-      empType: radio("empType"), fixedTerm: radio("fixedTerm"), closed: parseDate("closeDate"), docsGot: parseDate("docsDate"), loanKind: radio("loanKind"), docsLost: radio("docsLost"),
+      empType: radio("empType"), fixedTerm: radio("fixedTerm"), closed: parseDate("closeDate"), docsGot: parseDate("docsDate"), loanKind: radio("loanKind"), docsLost: radio("docsLost"), goldTaken: radio("goldTaken"),
       dispute: parseDate("dispDate"), fixed: parseDate("fixDate"), uan: val("uan"), bank: val("bankName"), txnRef: val("txnRef"), lender: val("lender"),
       today: today, situation: radio("situation") || "rejected", insurer: val("insurer"), reason: k, reasonName: R[k] ? R[k].name : "",
       months: first ? monthsBetween(first, adm || today) : null, admission: adm, decided: dec,
@@ -935,7 +981,7 @@
       pedDisclosed: radio("pedDisclosed"), pedWhen: radio("pedWhen"), pedMonths: num("pedMonths"),
       waitMonths: num("waitMonths"), ported: radio("ported"),
       doctorAdvised: radio("doctorAdvised"), dayCare: radio("dayCare"),
-      docsNow: radio("docsNow"), lateReason: radio("lateReason"),
+      docsNow: radio("docsNow"), docsSent: radio("docsSent"), lateReason: radio("lateReason"),
       deductOnExcluded: radio("deductOnExcluded"), eligibleRent: num("eligibleRent"), actualRent: num("actualRent"),
       consumablesCover: radio("consumablesCover"), paidSelf: radio("paidSelf"),
       name: val("yName"), address: val("yAddress"), contact: val("yContact"), policy: val("policyNo"), claim: val("claimNo"),
