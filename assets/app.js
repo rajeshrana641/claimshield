@@ -98,10 +98,13 @@
   /* ---------- reading letters, SMS and screenshots on this device ---------- */
   var note = function (t) { $("detectNote").textContent = t; };
   function loadScript(u) { return new Promise(function (ok, no) { var s = document.createElement("script"); s.src = u; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+  var PDFLIB = null;
   function getPdf() {
-    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
-    return loadScript(ROOT + "vendor/pdfjs/pdf.min.js").then(function () { window.pdfjsLib.GlobalWorkerOptions.workerSrc = ROOT + "vendor/pdfjs/pdf.worker.min.js"; return window.pdfjsLib; });
+    /* pdf.js 4 ships as an ES module, so it must be loaded with import(), not a <script> tag */
+    if (PDFLIB) return Promise.resolve(PDFLIB);
+    return import(ROOT + "vendor/pdfjs/pdf.min.js").then(function (m) { m.GlobalWorkerOptions.workerSrc = ROOT + "vendor/pdfjs/pdf.worker.min.js"; PDFLIB = m; return m; });
   }
+
   var ocrWorker = null;
   function getOcr() {
     if (ocrWorker) return Promise.resolve(ocrWorker);
