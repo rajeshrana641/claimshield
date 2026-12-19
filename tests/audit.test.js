@@ -168,3 +168,42 @@ test("9 scanner: real moratorium, sub-limit and Section 45 wording still found",
 test("9 scanner: gold loan papers show the 7-working-day card", () => {
   assert.ok(ids("loan", "The gold ornaments pledged will be returned on closure of the gold loan.").includes("gold"));
 });
+
+/* Conditional clauses (external review, 19 Dec 2026): "No limit for X, but Y is capped at ₹N" must warn, not reassure */
+const cards = (k, t) => PW.CS_PC.scan(k, t).filter((c) => c.r && !c.always && !c.r.absent);
+const card = (k, t, id) => cards(k, t).find((c) => c.r.id === id);
+test("conditional: 'No room rent limit for shared rooms, but private rooms capped at ₹2,000' → red room-rent warning with the amount, no green card", () => {
+  const t = "No room rent limit applies to shared rooms, but private rooms are capped at ₹2,000 per day.";
+  const rr = card("health", t, "roomrent");
+  assert.ok(rr, "room-rent warning shown"); assert.equal(rr.level, "red");
+  assert.match(rr.extra, /₹2,000 per day/); assert.match(rr.extra, /but private rooms are capped/);
+  assert.ok(!cards("health", t).some((c) => c.level === "good" && /room/i.test(c.r.t)));
+});
+test("conditional: 'No co-payment, except in a higher zone' → co-pay flagged with the exception", () => {
+  const c = card("health", "No co-payment, except for treatment taken in a higher zone.", "copay");
+  assert.equal(c.level, "red"); assert.match(c.extra, /except for treatment taken in a higher zone/);
+});
+test("conditional: 'Co-payment: Nil, provided that … below 60; otherwise 20%' → flagged red", () => {
+  assert.equal(card("health", "Co-payment: Nil, provided that the insured is below 60 years; otherwise 20% co-payment.", "copay").level, "red");
+});
+test("conditional: a good clause with 'but only …' becomes 'check this', not green", () => {
+  const c = card("health", "Consumables cover is available as an add-on, but only for in-patient claims above ₹50,000.", "consumok");
+  assert.equal(c.level, "watch"); assert.match(c.extra, /only applies in some cases/);
+});
+test("conditional: boilerplate 'subject to the terms and conditions' doesn't create a warning", () => {
+  assert.equal(card("health", "No room rent limit, subject to the terms and conditions of the policy.", "noroom").level, "good");
+  assert.equal(card("health", "No co-payment, subject to the terms and conditions of the policy.", "copay").level, "good");
+});
+test("conditional: moratorium 'except for proven fraud' is the rule itself – stays green", () => {
+  assert.equal(card("health", "After sixty continuous months of coverage (moratorium), no claim shall be contested except for proven fraud.", "morat").level, "good");
+});
+test("room rent: 'No sub-limits on any treatment' does NOT mean 'no room-rent limit'", () => {
+  const t = "Room rent up to Rs. 5,000 per day. No sub-limits on any treatment.";
+  assert.equal(card("health", t, "roomrent").level, "red");
+  assert.ok(!card("health", t, "noroom"));
+});
+test("room rent: plain 'no room rent capping' / 'Room rent: No limit' still green", () => {
+  assert.equal(card("health", "There is no room rent capping. Any room category can be chosen.", "noroom").level, "good");
+  assert.equal(card("health", "Room rent: No limit.", "noroom").level, "good");
+  assert.ok(!card("health", "Room rent: No limit.", "roomrent"));
+});

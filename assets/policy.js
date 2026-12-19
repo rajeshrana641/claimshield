@@ -30,9 +30,9 @@
      "absent" rules show when a pattern is NOT found. */
   var RULES = {
     health: [
-      { id: "roomrent", re: /room\s*rent|room\s*category|single\s*(private|standard)?\s*(a\/c\s*)?room|\b1\s*%\s*of\s*(the\s*)?sum\s*insured/i, not: /no\s+(room\s*rent\s*)?(capping|cap|limit|sub-?limit)\s*(on\s*)?(room)?|any\s+room\s+category|no\s+limit\s+on\s+room/i,
+      { id: "roomrent", re: /room\s*rent|room\s*category|single\s*(private|standard)?\s*(a\/c\s*)?room|\b1\s*%\s*of\s*(the\s*)?sum\s*insured/i, not: /no\s+room\s*rent\s+(capping|cap|limit|sub-?limit|restriction)s?|no\s+(capping|cap|limit|sub-?limit|restriction)s?\s+on\s+(the\s+)?room|any\s+room\s+category|room\s+rent\s*[:\-–]\s*(no\s+limit|no\s+cap|nil|not\s+applicable)/i,
         level: "red", t: "Room-rent limit", d: "If you take a room costlier than this limit, the insurer can cut most of the bill in the same proportion – not just the extra rent.", act: "Before admission, ask for a room within the limit. Medicines, consumables, implants, diagnostics and ICU charges must NOT be cut in proportion – check this on any claim.", s: "propDed", link: ["../reasons/room-rent-proportionate-deduction/", "How proportionate deduction works"] },
-      { id: "noroom", re: /no\s+(room\s*rent\s*)?(capping|cap|limit|sub-?limit)\s*(on\s*)?(room)?|any\s+room\s+category|no\s+limit\s+on\s+room/i, level: "good", t: "No room-rent limit", d: "The policy appears to allow any room category, so the proportionate cut shouldn't apply.", s: "propDed" },
+      { id: "noroom", opp: "roomrent", re: /no\s+room\s*rent\s+(capping|cap|limit|sub-?limit|restriction)s?|no\s+(capping|cap|limit|sub-?limit|restriction)s?\s+on\s+(the\s+)?room|any\s+room\s+category|room\s+rent\s*[:\-–]\s*(no\s+limit|no\s+cap|nil|not\s+applicable)/i, level: "good", t: "No room-rent limit", d: "The policy appears to allow any room category, so the proportionate cut shouldn't apply.", s: "propDed" },
       { id: "copay", re: /co-?\s?pay(ment)?/i, level: "red", t: "Co-payment", d: "You pay a fixed share of every admissible claim yourself, on top of any other deductions.", act: "Check the percentage and whether it applies to all claims or only at a certain age, zone or hospital.", s: "irdaiHealth" },
       { id: "zone", re: /\bzone\b|zonal|geograph\w*\s+(co-?pay|zone)/i, level: "watch", t: "Zone-based pricing", d: "Treatment in a higher-cost city than your 'zone' can trigger an extra co-pay.", act: "Check which zone you bought and the co-pay for treatment in a higher zone." },
       { id: "sublimit", re: /sub-?\s?limit|disease[- ]wise\s+(limit|cap)|capped\s+at\s+(rs\.?|inr|₹|\d+(\.\d+)?\s*%)|limited\s+to\s+(rs\.?|inr|₹|\d+(\.\d+)?\s*%)|maximum\s+of\s+(rs\.?|inr|₹)/i, level: "watch", t: "Sub-limits on treatments", d: "Some treatments (often cataract, knee replacement, hernia) may be capped at a fixed amount, whatever the sum insured.", act: "List each capped treatment and amount – these are the most common reasons for partly paid claims." },
@@ -40,11 +40,11 @@
       { id: "specific", re: /specific\s+(disease|illness|ailment|waiting)|named\s+(ailment|illness|disease)|listed\s+(conditions|illnesses)/i, level: "watch", months: true, t: "Waiting period for specific illnesses", d: "Listed illnesses and surgeries aren't covered in the first months or years, even if they start after you buy.", act: "IRDAI caps waiting periods at 36 months. Read the list.", s: "irdaiHealth", maxMonths: 36 },
       { id: "initial", re: /initial\s+waiting|first\s+30\s+days|30[- ]day\s+waiting/i, level: "watch", t: "Initial 30-day wait", d: "Illness claims in the first 30 days are usually not paid (accidents are).", s: "irdaiHealth" },
       { id: "consum", re: /non-?\s?payable|consumables?\s+(are\s+)?(not|excluded)|excluded\s+items|list\s+of\s+(excluded|non-?medical)\s+(items|expenses)/i, not: /consumables?\s+(cover|benefit|rider|add-?on|protect)/i, level: "watch", t: "Consumables not paid", d: "Gloves, masks, kits and similar 'non-medical' items are deducted from claims – often 5–15% of a bill.", act: "Consider a consumables add-on if one is offered." },
-      { id: "consumok", re: /consumables?\s+(cover|benefit|rider|add-?on|protect)/i, level: "good", t: "Consumables cover", d: "An add-on or benefit for consumables was found – those items should be paid." },
+      { id: "consumok", opp: "consum", re: /consumables?\s+(cover|benefit|rider|add-?on|protect)/i, level: "good", t: "Consumables cover", d: "An add-on or benefit for consumables was found – those items should be paid." },
       { id: "deduct", re: /\bdeductible\b|aggregate\s+deductible/i, level: "watch", t: "Deductible", d: "You pay the first part of the bills each year before the policy pays (common in top-up plans)." },
       { id: "restore", re: /restor(e|ation)|recharge|reinstat(e|ement)\s+of\s+sum/i, level: "watch", t: "Restore / recharge benefit", d: "Restored cover sometimes can't be used for the same illness or the same person in that year.", act: "Check the conditions before counting on it." },
       { id: "morat96", re: /\b96\s*months|\b(eight|8)\s+(continuous\s+)?years?\s+of\s+continuous|\b(eight|8)\s+continuous\s+years|moratorium[^.]{0,60}\b(eight|8)\s+years|\b(eight|8)\s+years[^.]{0,60}moratorium/i, level: "red", t: "Old 8-year moratorium wording", d: "Since April 2024, after 60 continuous months a claim can't be contested except for proven fraud. Wording saying 8 years is out of date.", act: "If a claim is refused after 5 years of cover, quote the 60-month rule.", s: "moratorium" },
-      { id: "morat", re: /moratorium|\b(60|sixty)\s+(continuous\s+)?months\s+of\s+continuous|\b(60|sixty)\s+continuous\s+months|\b(5|five)\s+continuous\s+years|continuous\s+(coverage|cover)\s+(of|for)\s+(60|sixty)\s+months/i, not: /\b96\s*months|\b(eight|8)\s+(continuous\s+)?years?\s+of\s+continuous|\b(eight|8)\s+continuous\s+years|moratorium[^.]{0,60}\b(eight|8)\s+years|\b(eight|8)\s+years[^.]{0,60}moratorium/i, level: "good", t: "60-month moratorium", d: "After 5 continuous years, the insurer can't reject a claim for non-disclosure – only for proven fraud.", s: "moratorium" },
+      { id: "morat", okExc: /fraud|permanent(ly)?\s+exclu/i, re: /moratorium|\b(60|sixty)\s+(continuous\s+)?months\s+of\s+continuous|\b(60|sixty)\s+continuous\s+months|\b(5|five)\s+continuous\s+years|continuous\s+(coverage|cover)\s+(of|for)\s+(60|sixty)\s+months/i, not: /\b96\s*months|\b(eight|8)\s+(continuous\s+)?years?\s+of\s+continuous|\b(eight|8)\s+continuous\s+years|moratorium[^.]{0,60}\b(eight|8)\s+years|\b(eight|8)\s+years[^.]{0,60}moratorium/i, level: "good", t: "60-month moratorium", d: "After 5 continuous years, the insurer can't reject a claim for non-disclosure – only for proven fraud.", s: "moratorium" },
       { id: "modern", re: /modern\s+treatment|advanced\s+treatment|robotic|stem\s+cell|immunotherapy/i, level: "watch", t: "Limits on modern treatments", d: "Robotic surgery, immunotherapy and similar treatments are often capped at a percentage of the sum insured." },
       { id: "flook", re: /free\s*-?\s*look/i, level: "good", t: "30-day free look", d: "You can cancel within 30 days of receiving the policy and get a refund (minus small costs).", s: "freeLook" }
     ],
@@ -56,7 +56,7 @@
       { id: "suic", re: /suicide/i, level: "watch", t: "Suicide clause", d: "Policies limit the payout for suicide within an initial period. Read the period and what's refunded." },
       { id: "term", re: /term\s+(insurance|plan|assurance)|pure\s+(risk|protection)|no\s+maturity\s+benefit/i, level: "good", t: "Pure protection (term) cover", d: "A term plan gives the most life cover per rupee – there's no savings part." },
       { id: "flook", re: /free\s*-?\s*look/i, level: "good", t: "30-day free look", d: "You can return the policy within 30 days of receiving it and get your premium back (minus small costs).", s: "freeLook" },
-      { id: "s45", re: /section\s*45|indisputab|call(ed)?\s+in\s+question/i, level: "good", t: "Section 45 protection", d: "After 3 years from issue or revival, the policy can't be questioned on any ground.", s: "sec45" }
+      { id: "s45", okExc: /fraud|section\s*45/i, re: /section\s*45|indisputab|call(ed)?\s+in\s+question/i, level: "good", t: "Section 45 protection", d: "After 3 years from issue or revival, the policy can't be questioned on any ground.", s: "sec45" }
     ],
     loan: [
       { id: "prepay", re: /(pre-?\s?payment|fore-?\s?clos\w*|part[- ]?pre-?payment|pre-?closure)[^.]{0,120}(charge|penalty|fee|\d+(\.\d+)?\s*%)/i, level: "red", t: "Pre-payment / foreclosure charge", d: "On floating-rate loans to individuals for non-business use, lenders can't charge this. For floating-rate loans sanctioned or renewed from 1 Jan 2026, most lenders can't charge it on business loans to individuals and small businesses either.", act: "If your loan is floating-rate, ask the lender to remove it in writing. Fixed-rate loans can carry it.", s: "prepay" },
@@ -177,18 +177,37 @@
     var before = t.slice(Math.max(0, m.index - 40), m.index), after = t.slice(m.index + m[0].length, m.index + m[0].length + 60);
     return NEG_BEFORE.test(before) || NEG_AFTER.test(after);
   }
+  /* Exceptions: "No room-rent limit for shared rooms, but private rooms are capped at ₹2,000". Words like but / except / unless always
+     make a clause conditional; "subject to" and "provided that" only when a real limit follows (not "subject to the policy terms"). */
+  var EXC_STRONG = /\b(but|except(?:ing)?|unless|however|other\s+than|save\s+for|excluding|only\s+(?:for|if|in|when|where|up\s*to))\b/i;
+  var EXC_SOFT = /\b(subject\s+to|provided\s+(?:that|further))\b([^.;\n]*)/i;
+  var LIMITISH = /₹|\brs\.?\s*\d|\binr\b|\d\s*%|\d|\b(cap(?:ped)?|limit(?:ed)?|maximum|max\.?|sub-?limit|co-?pay|deduct)/i;
+  function sentenceAt(t, i) {
+    var a = i, b = i;
+    while (a > 0 && !/[;\n]/.test(t[a - 1]) && !(/[.!?]/.test(t[a - 1]) && /\s/.test(t[a] || "") && !/\b(rs|no|nos|sr|dr|viz|etc|i\.e|e\.g)\.$/i.test(t.slice(Math.max(0, a - 5), a)))) a--;
+    while (b < t.length && !/[;\n]/.test(t[b]) && !(/[.!?]/.test(t[b]) && (b + 1 >= t.length || /\s/.test(t[b + 1])) && !/\b(rs|no|nos|sr|dr|viz|etc|i\.e|e\.g)$/i.test(t.slice(Math.max(0, b - 4), b)))) b++;
+    return t.slice(a, b + 1).trim();
+  }
+  /* returns the exception part of the sentence ("but private rooms are capped at ₹2,000 per day"), or "" */
+  function condition(t, m) {
+    var st = sentenceAt(t, m.index), x = st.match(EXC_STRONG);
+    if (x) return st.slice(x.index).replace(/[.;]\s*$/, "");
+    var y = st.match(EXC_SOFT);
+    return y && LIMITISH.test(y[2]) ? st.slice(y.index).replace(/[.;]\s*$/, "") : "";
+  }
+  function amtNear(t, m) { var mm = sentenceAt(t, m.index).match(/(?:₹|rs\.?|inr)\s*([\d,]+(?:\.\d+)?)(\s*(?:\/-)?\s*(?:per|a|\/)\s*day)?/i); return mm ? "₹" + mm[1] + (mm[2] ? " per day" : "") : null; }
   function pctNear(t, m) { var mm = t.slice(m.index, m.index + 200).match(/(\d{1,2}(?:\.\d+)?)\s*%/); return mm ? mm[1] + "%" : null; }
   function scan(kind, t) {
     var out = [], seen = {};
     RULES[kind].forEach(function (r) {
       if (r.absent) { if (!r.absent.test(t)) out.push({ r: r }); return; }
       var m = r.re.exec(t); if (!m) return;
-      if (r.not && r.not.test(t)) return;
+      if (r.not) { var nm = r.not.exec(t); if (nm && !condition(t, nm)) return; }
       /* "No co-payment", "co-payment: Nil", "0% co-pay", "waived" – the clause is switched off, not a charge */
       if (r.level !== "good") {
         var all = [], g = new RegExp(r.re.source, r.re.flags.replace("g", "") + "g"), x;
         while ((x = g.exec(t)) !== null) { all.push(x); if (x[0] === "") g.lastIndex++; }
-        var live = all.filter(function (mm) { return !negated(t, mm); });
+        var live = all.filter(function (mm) { return !negated(t, mm) || condition(t, mm); });
         if (!live.length) {
           seen[r.id] = 1;
           out.push({ r: r, snip: snippet(t, all[0]), level: "good", extra: "", off: true });
@@ -196,12 +215,21 @@
         }
         m = live[0];
       }
-      var card = { r: r, snip: snippet(t, m), level: r.level, extra: "" };
+      var card = { r: r, snip: snippet(t, m), level: r.level, extra: "" }, cond = condition(t, m);
+      if (cond && r.okExc && r.okExc.test(cond)) cond = "";
       if (r.months) { var mo = monthsNear(t, m); if (mo) { card.extra = "Looks like " + mo + " months."; if (r.maxMonths && mo > r.maxMonths) { card.level = "red"; card.extra += " That's longer than IRDAI's 36-month cap – ask the insurer."; } } }
       if (r.id === "copay" || r.id === "proc" || r.id === "prepay") { var p = pctNear(t, m); if (p) card.extra = "Mentions " + p + "."; }
       if (r.id === "prepay" && /fixed\s+rate/i.test(t) && !/floating/i.test(t)) { card.level = "watch"; card.extra += " This looks like a fixed-rate loan, where the charge is allowed."; }
+      if (r.id === "roomrent") { var am = amtNear(t, m); if (am) card.extra = "Mentions " + am + "."; }
+      if (cond) {
+        card.cond = cond;
+        if (r.level === "good") { card.level = "watch"; card.extra += (card.extra ? " " : "") + "This only applies in some cases – the same sentence adds: “" + cond + "”."; }
+        else card.extra += (card.extra ? " " : "") + "The sentence has an exception: “" + cond + "”. Check which case applies to you.";
+      }
       seen[r.id] = 1; out.push(card);
     });
+    /* a conditional "good" card is dropped when its opposite warning was found in the same document */
+    out = out.filter(function (c) { return !(c.cond && c.r.opp && out.some(function (o) { return o.r && o.r.id === c.r.opp && !o.off; })); });
     (ALWAYS[kind] || []).forEach(function (a) { if (!a.once || !seen[a.once]) out.push({ r: a, level: a.level, always: true }); });
     return out;
   }
@@ -224,7 +252,7 @@
           if (c.snip) h += '<blockquote class="pc-quote"><span class="muted small">Found in your document:</span><br>“' + esc(c.snip) + "”</blockquote>";
           h += "</div></details>"; return;
         }
-        h += '<details class="pc-card pc-' + l + '"' + (l === "red" ? " open" : "") + "><summary>" + esc(r.t) + "</summary><div class=\"pc-body\"><p>" + esc(r.d) + (r.s ? srcLink(r.s) : "") + "</p>";
+        h += '<details class="pc-card pc-' + l + '"' + (l === "red" ? " open" : "") + "><summary>" + esc(r.t) + (c.cond ? " – with an exception" : "") + "</summary><div class=\"pc-body\"><p>" + esc(r.d) + (r.s ? srcLink(r.s) : "") + "</p>";
         if (c.extra) h += '<p class="pc-extra">' + esc(c.extra) + "</p>";
         if (c.snip) h += '<blockquote class="pc-quote"><span class="muted small">Found in your document:</span><br>“' + esc(c.snip) + "”</blockquote>";
         if (r.act) h += '<p class="pc-act"><b>What to do:</b> ' + esc(r.act) + "</p>";
