@@ -206,3 +206,55 @@ test("site: new pages are in the sitemap and the offline cache", () => {
     assert.ok(sm.includes("https://atkapaisa.com" + u), u); assert.ok(sw.includes('"' + u + '"'), u);
   }
 });
+
+/* ---------- bugs from the external review, 19 Dec 2026 ---------- */
+test("bug: a reply's new deadline replaces the case's old upcoming dates, and the dashboard shows the new one", () => {
+  const cs = [{ id: "z", created: 1, updated: 1, type: "pay", reason: "y_upi", title: "UPI", who: "SBI", level: "strong", status: "waiting",
+    tl: [{ d: plus(-45), t: "Complaint sent" }, { d: plus(5), t: "Old: no reply? Escalate" }, { d: plus(120), t: "Old: last safe week for the RBI Ombudsman" }] }];
+  const w = page("reply-check/index.html", "reply.js", { query: "?case=z", storage: { "atkapaisa-cases": JSON.stringify(cs) } });
+  const doc = w.document;
+  doc.getElementById("rcComplained").value = plus(-40);
+  doc.getElementById("rcReplied").value = plus(-10);
+  doc.getElementById("rcText").value = "Your request has been declined.";
+  doc.getElementById("rcGo").click();
+  doc.getElementById("rcSave").click();
+  const z = JSON.parse(w.localStorage.getItem("atkapaisa-cases"))[0];
+  const future = z.tl.filter((x) => x.d >= plus(0));
+  assert.equal(future.length, 1, JSON.stringify(z.tl));
+  assert.equal(future[0].d, plus(80)); // 90 days from the later of (complaint + 30) and the reply
+  assert.ok(z.tl.some((x) => x.t === "Complaint sent"), "history kept");
+  const dash = page("cases/index.html", "cases.js", { storage: { "atkapaisa-cases": JSON.stringify([z]) } });
+  assert.match(dash.document.querySelector(".cs-next").textContent, /In 80 days/);
+});
+test("bug: no reply yet – adds the date escalation opens and the last date, replacing old ones", () => {
+  const cs = [{ id: "y", created: 1, updated: 1, type: "health", reason: "other", title: "Claim", who: "Star Health", level: "fair", status: "waiting", tl: [{ d: plus(60), t: "Old date" }] }];
+  const w = page("reply-check/index.html", "reply.js", { query: "?case=y", storage: { "atkapaisa-cases": JSON.stringify(cs) } });
+  const doc = w.document;
+  doc.getElementById("rcComplained").value = plus(-10);
+  doc.getElementById("rcNoReply").checked = true; doc.getElementById("rcNoReply").dispatchEvent(new w.Event("change"));
+  doc.getElementById("rcGo").click(); doc.getElementById("rcSave").click();
+  const y = JSON.parse(w.localStorage.getItem("atkapaisa-cases"))[0];
+  assert.ok(!y.tl.some((x) => x.t === "Old date"));
+  assert.ok(y.tl.some((x) => x.d === plus(20) && /escalate/i.test(x.t)));
+});
+test("bug: the dashboard redraws when you come Back to it (cached page)", () => {
+  const w = page("cases/index.html", "cases.js", { storage: { "atkapaisa-cases": JSON.stringify(sample()) } });
+  const l = JSON.parse(w.localStorage.getItem("atkapaisa-cases")); l.find((c) => c.id === "b").tl = [{ d: plus(30), t: "New date" }];
+  w.localStorage.setItem("atkapaisa-cases", JSON.stringify(l));
+  const ev = new w.Event("pageshow"); ev.persisted = true; w.dispatchEvent(ev);
+  assert.match(w.document.querySelector('[data-id="b"] .cs-next').textContent, /New date/);
+});
+test("bug: ticking 'No reply yet' ignores the hidden reply date and text", () => {
+  const w = page("reply-check/index.html", "reply.js");
+  const doc = w.document;
+  doc.getElementById("rcType").value = "bank";
+  doc.getElementById("rcComplained").value = "2026-12-10";
+  doc.getElementById("rcReplied").value = "2026-12-01";          // earlier than the complaint – would fail validation
+  doc.getElementById("rcText").value = "Your request has been declined.";
+  doc.getElementById("rcNoReply").checked = true; doc.getElementById("rcNoReply").dispatchEvent(new w.Event("change"));
+  doc.getElementById("rcGo").click();
+  const out = doc.getElementById("rcOut").textContent;
+  assert.doesNotMatch(out, /before the date you complained/);
+  assert.match(out, /No reply yet/);
+  assert.doesNotMatch(out, /Refused again/);
+});

@@ -126,6 +126,10 @@
       track("cs-cases-wipe"); render();
     });
   }
+  /* coming Back from another page shows a cached copy – redraw from storage so dates and status are current */
+  window.addEventListener("pageshow", function (e) { if (e.persisted && $("casesList")) render(); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && $("casesList")) render(); });
+  window.addEventListener("storage", function (e) { if (e.key === CASES && $("casesList")) render(); });
   window.AtkaPaisaCases = { next: next, ics: ics, load: load, STATUS: STATUS };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

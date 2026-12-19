@@ -100,7 +100,8 @@
     }
     if (deadline && deadline.d < today) pts.push([false, "The usual last date (" + fmt(deadline.d) + ") has passed. You can still file and explain the delay – the authority may accept it – but do it now."]);
 
-    return { kind: kind, pts: pts, next: nextStep, deadline: deadline, canEscalate: canEscalate && kind !== "paid", route: r };
+    var opensLater = opens && today < opens && (kind === "none" || kind === "holding") ? opens : null;
+    return { kind: kind, pts: pts, next: nextStep, deadline: deadline, opens: opensLater, canEscalate: canEscalate && kind !== "paid", route: r };
   }
 
   function escalationText(o, a) {
@@ -124,8 +125,9 @@
   var current = null;
   function loadCase(id) { try { return (JSON.parse(localStorage.getItem(CASES) || "[]") || []).filter(function (c) { return c.id === id; })[0] || null; } catch (e) { return null; } }
   function readForm() {
+    var none = $("rcNoReply").checked;
     return { type: $("rcType").value, who: $("rcWho").value.trim(), ref: $("rcRef").value.trim(), complained: parse($("rcComplained").value),
-      noReply: $("rcNoReply").checked, replied: parse($("rcReplied").value), text: $("rcText").value.trim(), since: current && current.v && current.v.lastDay ? parse(current.v.lastDay) : null };
+      noReply: none, replied: none ? null : parse($("rcReplied").value), text: none ? "" : $("rcText").value.trim(), since: current && current.v && current.v.lastDay ? parse(current.v.lastDay) : null };
   }
   function run() {
     var o = readForm(), out = $("rcOut");
@@ -155,7 +157,14 @@
           c.status = a.kind === "paid" ? "won" : a.canEscalate ? "replied" : c.status === "notsent" ? "waiting" : c.status;
           var line = (o.noReply ? "No reply" : "Reply" + (o.replied ? " " + fmt(o.replied) : "")) + ": " + k[0] + ".";
           c.note = (c.note ? c.note + "\n" : "") + line;
-          if (a.deadline) { var iso = a.deadline.d.getFullYear() + "-" + ("0" + (a.deadline.d.getMonth() + 1)).slice(-2) + "-" + ("0" + a.deadline.d.getDate()).slice(-2); if (!(c.tl || []).some(function (x) { return x.d === iso; })) (c.tl = c.tl || []).push({ d: iso, t: a.deadline.t }); }
+          var isoOf = function (d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
+          if (a.deadline || a.opens) {
+            var t0 = new Date(); t0.setHours(0, 0, 0, 0); var todayIso = isoOf(t0);
+            /* keep the history (past dates); drop every upcoming date, which the reply has made out of date */
+            c.tl = (c.tl || []).filter(function (x) { return x.d < todayIso; });
+            if (a.opens && a.opens >= t0) c.tl.push({ d: isoOf(a.opens), t: "No reply by now? You can escalate from today.", from: "reply" });
+            if (a.deadline) c.tl.push({ d: isoOf(a.deadline.d), t: a.deadline.t, from: "reply" });
+          }
           c.updated = Date.now();
         });
         localStorage.setItem(CASES, JSON.stringify(list));
