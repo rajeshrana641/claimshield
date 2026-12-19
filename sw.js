@@ -3,7 +3,7 @@
    Pages: network first, saved copy when offline. Scripts/styles: saved copy first (versioned).
    The text reader (OCR) and PDF reader are saved the first time they're used.
    A shared letter is kept in this browser's cache only until the checker reads it, then deleted. */
-const VERSION = 'e5bc897be3';
+const VERSION = '29129e1230';
 const BASE = '/';
 const CORE = [
  "/reasons/pre-existing-disease/",

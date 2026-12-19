@@ -169,6 +169,12 @@
     if (!mm) return null;
     var n = +mm[1]; return /year|yr/i.test(mm[2]) ? n * 12 : n;
   }
+  var NEG_BEFORE = /(\bno\b|\bnil\b|\bnot\b|\bwithout\b|\bzero\b|\bnone\b|\bwaived?\b|\bexempt(?:ed)?\s+from\b|\bfree\s+of\b|n't\b)[^.;\n]{0,25}$/i;
+  var NEG_AFTER = /^[^.;\n]{0,40}?(\bnot\s+applicable\b|\bn\.?\s?a\.?(?=\s|$|[.,;])|\bnil\b|\bwaived\b|\bshall\s+not\s+apply|\bdoes\s+not\s+apply|\bwill\s+not\s+apply|\bnot\s+apply|:\s*(?:no|none|nil|0\s*%)\b|\b0\s*%|\bzero\b|\bno\s+(?:limit|cap|restriction)s?\b)/i;
+  function negated(t, m) {
+    var before = t.slice(Math.max(0, m.index - 40), m.index), after = t.slice(m.index + m[0].length, m.index + m[0].length + 60);
+    return NEG_BEFORE.test(before) || NEG_AFTER.test(after);
+  }
   function pctNear(t, m) { var mm = t.slice(m.index, m.index + 200).match(/(\d{1,2}(?:\.\d+)?)\s*%/); return mm ? mm[1] + "%" : null; }
   function scan(kind, t) {
     var out = [], seen = {};
@@ -176,6 +182,18 @@
       if (r.absent) { if (!r.absent.test(t)) out.push({ r: r }); return; }
       var m = r.re.exec(t); if (!m) return;
       if (r.not && r.not.test(t)) return;
+      /* "No co-payment", "co-payment: Nil", "0% co-pay", "waived" – the clause is switched off, not a charge */
+      if (r.level !== "good") {
+        var all = [], g = new RegExp(r.re.source, r.re.flags.replace("g", "") + "g"), x;
+        while ((x = g.exec(t)) !== null) { all.push(x); if (x[0] === "") g.lastIndex++; }
+        var live = all.filter(function (mm) { return !negated(t, mm); });
+        if (!live.length) {
+          seen[r.id] = 1;
+          out.push({ r: r, snip: snippet(t, all[0]), level: "good", extra: "", off: true });
+          return;
+        }
+        m = live[0];
+      }
       var card = { r: r, snip: snippet(t, m), level: r.level, extra: "" };
       if (r.months) { var mo = monthsNear(t, m); if (mo) { card.extra = "Looks like " + mo + " months."; if (r.maxMonths && mo > r.maxMonths) { card.level = "red"; card.extra += " That's longer than IRDAI's 36-month cap – ask the insurer."; } } }
       if (r.id === "copay" || r.id === "proc" || r.id === "prepay") { var p = pctNear(t, m); if (p) card.extra = "Mentions " + p + "."; }
@@ -199,6 +217,11 @@
       h += '<h3 id="pc-' + l + '" class="pc-h">' + LV[l][0] + " " + LV[l][1] + ' <span class="muted small">– ' + LV[l][2] + "</span></h3>";
       g[l].forEach(function (c) {
         var r = c.r;
+        if (c.off) {
+          h += '<details class="pc-card pc-good"><summary>' + esc(r.t) + ": says it doesn't apply</summary><div class=\"pc-body\"><p>The wording switches this off (for example \"no " + esc(r.t.toLowerCase()) + "\" or \"nil\"), so it shouldn't cost you anything. Check the policy schedule says the same.</p>";
+          if (c.snip) h += '<blockquote class="pc-quote"><span class="muted small">Found in your document:</span><br>“' + esc(c.snip) + "”</blockquote>";
+          h += "</div></details>"; return;
+        }
         h += '<details class="pc-card pc-' + l + '"' + (l === "red" ? " open" : "") + "><summary>" + esc(r.t) + "</summary><div class=\"pc-body\"><p>" + esc(r.d) + (r.s ? srcLink(r.s) : "") + "</p>";
         if (c.extra) h += '<p class="pc-extra">' + esc(c.extra) + "</p>";
         if (c.snip) h += '<blockquote class="pc-quote"><span class="muted small">Found in your document:</span><br>“' + esc(c.snip) + "”</blockquote>";
@@ -220,7 +243,7 @@
     $("pcPrint").addEventListener("click", function () { document.querySelectorAll(".pc-card").forEach(function (d) { d.open = true; }); window.print(); });
     $("pcShare").addEventListener("click", function () {
       var txt = "Red-flag check – " + TYPES[kind] + " (AtkaPaisa, done on my phone)\n\n" + ["red", "watch", "good"].map(function (l) {
-        return g[l].length ? LV[l][1].toUpperCase() + "\n" + g[l].map(function (c) { return "• " + c.r.t + (c.extra ? " (" + c.extra + ")" : "") + " – " + c.r.d; }).join("\n") : "";
+        return g[l].length ? LV[l][1].toUpperCase() + "\n" + g[l].map(function (c) { return "• " + c.r.t + (c.off ? " – the wording says it doesn't apply" : (c.extra ? " (" + c.extra + ")" : "") + " – " + c.r.d); }).join("\n") : "";
       }).filter(Boolean).join("\n\n") + "\n\nCheck yours free: " + location.origin + location.pathname;
       track("pc-share");
       if (navigator.share) navigator.share({ title: "Red-flag check", text: txt }).catch(function () {});

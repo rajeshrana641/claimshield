@@ -50,6 +50,7 @@
     if (qr && R[qr]) Object.keys(CS.REASONS_BY_TYPE).forEach(function (t) { if (CS.REASONS_BY_TYPE[t].indexOf(qr) >= 0) qt = t; });
     document.querySelectorAll('input[name="ctype"]').forEach(function (r) { r.addEventListener("change", function () { setType(r.value, false); }); });
     $("reason").addEventListener("change", showSpecific);
+    document.querySelectorAll('input[name="siUp"]').forEach(function (r) { r.addEventListener("change", showSpecific); });
     document.querySelectorAll('input[name="situation"]').forEach(function (r) { r.addEventListener("change", onSituation); });
     $("letterText").addEventListener("input", function () { detectAll(); });
     $("letterFile").addEventListener("change", function (ev) { var f = ev.target.files && ev.target.files[0]; if (f) readFile(f); });
@@ -80,6 +81,7 @@
     document.querySelectorAll("[data-for]").forEach(function (el) {
       el.hidden = el.getAttribute("data-for").split(" ").indexOf(k) < 0;
     });
+    var si = document.querySelector("[data-si]"); if (si) si.hidden = radio("siUp") !== "yes";
   }
 
   /* ---------- read the rejection letter ---------- */
@@ -233,6 +235,18 @@
     var info = function (t, k) { pts.push({ ok: null, t: t, s: k }); };
     var m = c.months;
 
+    if (c.siUp === "yes" && ["ped", "waiting", "fraud"].indexOf(c.reason) >= 0) {
+      var siM = c.siDate ? monthsBetween(c.siDate, c.admission || c.today) : null;
+      var above = c.siOld && c.claimed ? c.claimed > c.siOld : null;
+      if (siM !== null && siM >= 60) info("Your sum insured was increased " + siM + " months ago, so the increased amount has its own 60 months of cover too.", "moratorium");
+      else {
+        notes.push("Your sum insured was increased" + (c.siDate ? " on " + fmt(c.siDate) + " (" + siM + " months before the claim)" : "") + ". IRDAI's 60-month protection and the waiting periods count separately for the <b>increased part</b> – from the date of the increase – while the original amount keeps its full history." +
+          (above === true ? " Your claim (" + rupees(c.claimed) + ") is more than the old sum insured (" + rupees(c.siOld) + "), so the insurer can apply the newer clock to the part above " + rupees(c.siOld) + ". Ask it to pay at least up to " + rupees(c.siOld) + " on the original cover's terms." :
+           above === false ? " Your claim is within the old sum insured (" + rupees(c.siOld) + "), so the original cover's longer history should apply to all of it." :
+           " Enter the old sum insured and the amount claimed to see whether this affects your claim.") + src("moratorium"));
+        if (above === true) score -= 1;
+      }
+    }
     switch (c.reason) {
       case "ped":
         if (m !== null && m >= 60) good("You have " + m + " months of continuous cover. After 60 continuous months (porting counts), IRDAI rules say the insurer can't contest the policy or claim for non-disclosure – only for proven fraud or a permanent exclusion written in the policy.", "moratorium", 5, "The insured has had " + m + " months of continuous cover. Under IRDAI's moratorium rule, after 60 continuous months the policy and claims cannot be contested on grounds of non-disclosure or misrepresentation, except for established fraud or a permanent exclusion specified in the policy. No fraud has been alleged or shown.");
@@ -343,7 +357,7 @@
   function lettersIns(c, ev) {
     var today = fmt(c.today), ins = c.insurer || "[Insurer name]";
     var who = c.name || "[Your name]", pol = c.policy || "[Policy number]", clm = c.claim || "[Claim number]";
-    var pat = c.patient || "[Patient name]", hosp = c.hospital || "[Hospital name]";
+    var pat = c.patient || (c.type === "life" ? "[Name of the life assured]" : "[Patient name]"), hosp = c.hospital || "[Hospital name]";
     var adm = c.admission ? fmt(c.admission) : "[Admission date]";
     var dec = c.decided ? fmt(c.decided) : "[Date of rejection letter]";
     var amt = c.claimed ? rupees(c.claimed) : "[Amount claimed]";
@@ -489,7 +503,7 @@
     var e = mk();
     if (!c.dispute) { e.info("File a dispute with the credit bureau (and the lender) first. From that date, they have 30 days in total to fix it; after that you're owed ₹100 a day.", "rbiCredit"); e.gather.push("Your credit report with the wrong entry marked", "Loan closure letter / NOC or payment proof"); return e.done("fair"); }
     var end = c.fixed || c.today, days = Math.floor((end - c.dispute) / DAY), late = days - 30;
-    if (late > 0) e.good("Your dispute was filed " + days + " days ago. RBI says complaints must be resolved within 30 days, then ₹100 per day is payable: " + rupees(late * 100) + " so far.", "rbiCredit", 5,
+    if (late > 0) e.good((c.fixed ? "Your report was corrected " + days + " days after your dispute (filed " + fmt(c.dispute) + ")" : "Your dispute was filed " + days + " days ago (" + fmt(c.dispute) + ") and still isn't fixed") + ". RBI says complaints must be resolved within 30 days, then ₹100 per day is payable: " + rupees(late * 100) + " so far.", "rbiCredit", 5,
       "I raised a dispute about incorrect credit information on " + fmt(c.dispute) + ". It was " + (c.fixed ? "corrected only on " + fmt(c.fixed) : "still not corrected") + ", " + late + " day(s) beyond the 30 days allowed under RBI's framework for compensation for delayed updation/rectification of credit information (RBI/2023-24/72). I request " + (c.fixed ? "" : "immediate correction and ") + "compensation of ₹100 per calendar day of delay (" + rupees(late * 100) + " so far).");
     else if (c.fixed) { e.info("Your report was corrected on " + fmt(c.fixed) + ", " + days + " day(s) after the dispute – within RBI's 30-day limit, so no compensation is due.", "rbiCredit"); return e.done("none"); }
     else e.info("It's been " + days + " days since your dispute. The 30-day limit ends on " + fmt(addDays(c.dispute, 30)) + "; after that, compensation of ₹100 a day applies.", "rbiCredit",
@@ -622,7 +636,11 @@
       if (c.dep) {
         var leaves = new Date(c.dep.getTime() + c.delayHrs * HOUR);
         e.info("At " + c.delayHrs + " hours late, it's expected to leave around " + fmtT(leaves) + ". Don't wait till the last minute – the delay can shrink.", "ntes");
-        if (c.dep.timeKnown && c.now > leaves) e.notes.push("If the train has already left your station, the full-refund window has closed. If you cancelled or filed before it left, pick \"Yes – refund pending\" or \"Yes – rejected\" above.");
+        if (c.dep.timeKnown && c.now > leaves) {
+          e.notes.push("If the train has already left your station, the full-refund window has closed. If you cancelled or filed before it left, pick \"Yes – refund pending\" or \"Yes – rejected\" above.");
+          e.bad("By the times entered, the train has probably already left (expected around " + fmtT(leaves) + "), and the refund can only be claimed before it departs.", "railLate", 9);
+          return e.done("uphill");
+        }
       }
       e.gather.push("Screenshot of the live running status showing the delay at your station (NTES / Where is my Train), with the time", "Your ticket / PNR");
       return e.done("strong");
@@ -787,6 +805,15 @@
         { d: addDays(base, 60), t: "Usual outer time for TDR refunds. Not paid? Send the letter to IRCTC and complain on Rail Madad (139)." },
         { d: addDays(base, 90), t: "Still unpaid or wrongly rejected? File with the consumer commission on e-Jagriti." }];
     }
+    if (c.type === "pf" && c.reason === "p_delay" && c.filed) {
+      var f3 = addDays(c.filed, 3), f20 = addDays(c.filed, 20), past = function (x) { return x < t ? "Passed – " : ""; };
+      var pfl = [
+        { d: c.filed, t: "You filed the claim." },
+        { d: f3, t: past(f3) + "A complete claim that needs no extra checks should be settled in about 3 days." },
+        { d: f20, t: past(f20) + "20-day outer limit for EPFO to settle (12% penal interest after that)." }];
+      if (f20 < t) pfl.push({ d: t, t: "Today: file (or follow up) the EPFiGMS grievance asking for settlement and 12% penal interest – the deadline has already passed." });
+      return pfl;
+    }
     if (c.type === "pf") return [
       { d: t, t: "Fix the detail named in the rejection (or ask HR to approve it), then file the claim again. If EPFO is at fault, file the grievance on epfigms.gov.in." },
       { d: addDays(t, 3), t: "A complete claim that needs no extra checks should be settled in about 3 days." },
@@ -844,9 +871,19 @@
   /* ---------- input checks: impossible or contradictory answers ---------- */
   var LBL = { first: "policy start date", admission: "admission date", decided: "rejection letter date", lastDoc: "date you sent the last document", event: "date of death", polLife: "policy issue / revival date",
     filed: "date you filed the claim", txn: "transaction date", reversed: "date the money came back", lastDay: "last working day", paidOn: "date you were paid",
-    closed: "date you repaid the loan", docsGot: "date you got the papers back", dispute: "date you raised the dispute", fixed: "date it was corrected", tdrDate: "date you filed the TDR / cancelled", arrived: "arrival date" };
+    closed: "date you repaid the loan", docsGot: "date you got the papers back", dispute: "date you raised the dispute", fixed: "date it was corrected", tdrDate: "date you filed the TDR / cancelled", arrived: "arrival date", siDate: "date the sum insured was increased" };
+  var NEEDED = {
+    pay: [["txn", "the transaction date"]], credit: [["dispute", "the date you raised the dispute"]], job: [["lastDay", "your last working day"]],
+    loan: [["closed", "the date you repaid the loan"]], pf: [["filed", "the date you filed the claim", ["p_delay"]]]
+  };
   function validate(c) {
     var err = [], d = c.dates || {};
+    (NEEDED[c.type] || []).forEach(function (n) {
+      if (n[2] && n[2].indexOf(c.reason) < 0) return;
+      if (c.reason === "n_recovery") return;
+      if (!d[n[0]]) err.push("Please enter " + n[1] + " – every deadline and amount is worked out from it.");
+    });
+    if (c.type === "train" && c.reason === "t_late" && c.delayHrs > 3 && !c.travelled && c.tdrStatus === "no") err.push("Please say whether you travelled on the train – the full refund is only for passengers who don't travel.");
     Object.keys(d).forEach(function (k) {
       var x = d[k]; if (!x) return;
       if (x > c.today) err.push("The " + LBL[k] + " (" + fmt(x) + ") is in the future.");
@@ -903,11 +940,12 @@
       consumablesCover: radio("consumablesCover"), paidSelf: radio("paidSelf"),
       name: val("yName"), address: val("yAddress"), contact: val("yContact"), policy: val("policyNo"), claim: val("claimNo"),
       patient: val("patient"), hospital: val("hospital"),
+      siUp: radio("siUp"), siOld: num("siOld"), siDate: parseDate("siDate"),
       now: new Date(), trainNo: val("trainNo"), pnr: val("pnr"), dep: parseDateTime("depDate", "depTime"), arr: parseDateTime("arrDate", "arrTime"),
       delayHrs: num("delayHrs"), fare: num("fare"), travelled: radio("travelled"), linked: radio("linked"), tteCert: radio("tteCert"),
       ticketKind: radio("ticketKind") || "eticket", tdrStatus: radio("tdrStatus") || "no", tdrDate: parseDate("tdrDate"),
       dates: TYPE === "life" ? { polLife: pol, event: ev, lastDoc: last, decided: dec }
-        : TYPE === "health" ? { first: first, admission: adm, decided: dec, lastDoc: last }
+        : TYPE === "health" ? { first: first, admission: adm, decided: dec, lastDoc: last, siDate: parseDate("siDate") }
         : TYPE === "pf" ? { filed: last } : TYPE === "pay" ? { txn: parseDate("txnDate"), reversed: parseDate("revDate") }
         : TYPE === "job" ? { lastDay: parseDate("lastDay"), paidOn: parseDate("paidDate") }
         : TYPE === "loan" ? { closed: parseDate("closeDate"), docsGot: parseDate("docsDate") }
@@ -938,7 +976,7 @@
     if (!c.reason) { $("reason").focus(); return; }
     var errs = validate(c);
     if (errs.length) {
-      $("result").innerHTML = '<div class="verdict v-check"><div class="vt">Please check your answers</div><p>Some dates or numbers can\'t be right, so we haven\'t worked anything out yet.</p></div><ul class="pts">' + errs.map(function (x) { return '<li class="no">' + esc(x) + "</li>"; }).join("") + "</ul>";
+      $("result").innerHTML = '<div class="verdict v-check"><div class="vt">Please check your answers</div><p>Something is missing or can\'t be right, so we haven\'t worked anything out yet – a guessed deadline could cost you money.</p></div><ul class="pts">' + errs.map(function (x) { return '<li class="no">' + esc(x) + "</li>"; }).join("") + "</ul>";
       $("result").hidden = false; $("outcome").hidden = true;
       track("cs-input-error/" + c.type);
       $("result").scrollIntoView({ behavior: "smooth", block: "start" });
