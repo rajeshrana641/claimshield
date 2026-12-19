@@ -126,3 +126,6 @@ footer .wrap{display:block}
 .hl-btn:hover{border-color:var(--brand2);background:var(--accent);color:var(--ink)}.hl-btn span{font-size:18px}
 @media(max-width:700px){.hl-row{grid-template-columns:1fr 1fr}}
 footer .more a{margin-right:14px}
+
+.item-tool{font-size:13px;font-weight:600;color:var(--brand2);white-space:nowrap;margin-left:4px}
+.attach-nudge{background:#f4f7fb;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px;margin:10px 0}

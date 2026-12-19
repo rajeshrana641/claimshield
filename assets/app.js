@@ -129,7 +129,17 @@
     if (t.length < 15) { note("Couldn't read any text " + how + ". Type the reason line from the letter or SMS instead."); return; }
     $("letterText").value = t.slice(0, 6000); detectAll(true);
   }
+  function fileNudge(f) {
+    var el = $("fileNudge");
+    if (!el) { el = document.createElement("p"); el.id = "fileNudge"; el.className = "attach-nudge"; $("detectNote").insertAdjacentElement("afterend", el); }
+    var isPdf = /pdf/.test(f.type) || /\.pdf$/i.test(f.name), big = f.size > 2 * 1024 * 1024;
+    var t = isPdf ? (big ? ["compress-pdf/", "This PDF is " + (f.size / 1048576).toFixed(1) + " MB. Complaint portals often reject big files –", "shrink it for free"] : ["merge-pdf/", "Have more papers for this case?", "Combine them into one PDF"])
+      : ["photos-to-pdf/", "Photographed your bills or letter?", "Turn the photos into one PDF"];
+    el.innerHTML = "📎 " + t[1] + ' <a class="item-tool" href="https://visaphotobooth.com/' + t[0] + '" target="_blank" rel="noopener">' + t[2] + " →</a> <span class=\"muted small\">(VisaPhotoBooth, stays on your device)</span>";
+    el.querySelector("a").addEventListener("click", function () { track("cs-to-vpb/upload-" + t[0].replace(/\//g, "")); });
+  }
   function readFile(f) {
+    try { fileNudge(f); } catch (e) {}
     track("cs-file/" + (/pdf/.test(f.type) || /\.pdf$/i.test(f.name) ? "pdf" : "image"));
     if (/pdf/.test(f.type) || /\.pdf$/i.test(f.name)) {
       note("Reading the PDF on your device…");
@@ -584,8 +594,13 @@
     var h = '<div class="verdict v-' + ev.level + '"><div class="vt">' + LABEL[ev.level][0] + '</div><p>' + LABEL[ev.level][1] + '</p></div>';
     h += '<h3>Why</h3><ul class="pts">' + ev.pts.map(function (p) { return '<li class="' + (p.ok === true ? "ok" : p.ok === false ? "no" : "info") + '">' + p.t + (p.s ? src(p.s) : "") + "</li>"; }).join("") + "</ul>";
     if (ev.notes.length) h += '<div class="warn">' + ev.notes.join("<br><br>") + "</div>";
-    h += "<h3>Gather these</h3><ul class=\"check\">" + ev.gather.map(function (g) { return "<li>" + esc(g) + "</li>"; }).join("") + "</ul>";
     var VP = "https://visaphotobooth.com/";
+    var itemTool = function (g) {
+      if (/aadhaar|pan\b|bank statement|passbook|cheque|credit report|statement or app screenshot/i.test(g)) return ["redact-document/", "Hide account / Aadhaar numbers first"];
+      if (/bill|receipt|discharge|report|prescription|certificate/i.test(g)) return ["photos-to-pdf/", "Photos of these → one PDF"];
+      return null;
+    };
+    h += "<h3>Gather these</h3><ul class=\"check\">" + ev.gather.map(function (g) { var t = itemTool(g); return "<li>" + esc(g) + (t ? ' <a class="item-tool" href="' + VP + t[0] + '" target="_blank" rel="noopener" data-h="item-' + t[0] + '">' + t[1] + " →</a>" : "") + "</li>"; }).join("") + "</ul>";
     h += '<div class="helpers"><b>Get your documents ready</b> <span class="muted small">– free tools on VisaPhotoBooth, files stay on your device</span><div class="hl-row">' +
       [["photos-to-pdf/", "📷", "Photos of bills → one PDF"], ["merge-pdf/", "🗂️", "Combine PDFs into one"], ["compress-pdf/", "📉", "Shrink a PDF under the upload limit"], ["redact-document/", "🙈", "Hide Aadhaar / account numbers"]]
       .map(function (x) { return '<a class="hl-btn" href="' + VP + x[0] + '" target="_blank" rel="noopener" data-h="' + x[0] + '"><span>' + x[1] + "</span>" + x[2] + "</a>"; }).join("") + "</div></div>";
@@ -595,9 +610,10 @@
     h += '<div class="tabs" role="tablist">' + L.map(function (x, i) { return '<button type="button" class="tab' + (i ? "" : " on") + '" data-t="' + i + '">' + (i + 1) + ". " + x[0] + "</button>"; }).join("") + "</div>";
     h += '<textarea id="letterOut" rows="18" spellcheck="true"></textarea>';
     h += '<div class="row"><button class="btn" type="button" id="shareBtn">Share / send</button><button class="btn ghost" type="button" id="copyBtn">Copy</button><button class="btn ghost" type="button" id="dlBtn">Download .txt</button><button class="btn ghost" type="button" id="printBtn">Print / save PDF</button></div>';
+    h += '<p class="attach-nudge">📎 <b>Attaching documents to this complaint?</b> Portals and emails often limit file size. <a class="item-tool" href="' + VP + 'merge-pdf/" target="_blank" rel="noopener" data-h="letter-merge-pdf/">Combine them into one PDF</a> · <a class="item-tool" href="' + VP + 'compress-pdf/" target="_blank" rel="noopener" data-h="letter-compress-pdf/">shrink it</a> – free, on your device.</p>';
     h += '<p class="muted small">Where to send: ' + WHERE[c.type === "life" ? "health" : c.type] + "</p>";
     $("result").innerHTML = h; $("result").hidden = false; $("outcome").hidden = false;
-    document.querySelectorAll(".hl-btn").forEach(function (l) { l.addEventListener("click", function () { track("cs-to-vpb/" + l.getAttribute("data-h").replace(/\//g, "")); }); });
+    document.querySelectorAll("#result .hl-btn, #result .item-tool").forEach(function (l) { l.addEventListener("click", function () { track("cs-to-vpb/" + l.getAttribute("data-h").replace(/\//g, "")); }); });
 
     var cur = 0, out = $("letterOut"); out.value = L[0][1];
     var drafts = L.map(function (x) { return x[1]; });
