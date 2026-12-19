@@ -1,9 +1,9 @@
-/* ClaimShield offline support and the Android "Share to" target.
+/* AtkaPaisa offline support and the Android "Share to" target.
    Pages: network first, saved copy when offline. Scripts/styles: saved copy first (versioned).
    The text reader (OCR) and PDF reader are saved the first time they're used.
    A shared letter is kept in this browser's cache only until the checker reads it, then deleted. */
 const VERSION = '__VERSION__';
-const BASE = '/claimshield/';
+const BASE = '/';
 const CORE = __CORE__;
 const PAGES = 'cs-pages-' + VERSION, LIBS = 'cs-libs', SHARE = 'cs-share';
 

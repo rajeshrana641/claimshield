@@ -1,4 +1,4 @@
-/* ClaimShield rule data. Every rule links to the source it was checked against (Dec 2026). */
+/* AtkaPaisa rule data. Every rule links to the source it was checked against (Dec 2026). */
 window.CS = window.CS || {};
 
 CS.SOURCES = {

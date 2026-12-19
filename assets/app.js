@@ -1,4 +1,4 @@
-/* ClaimShield checker. Runs fully in the browser: nothing typed or uploaded is sent anywhere. */
+/* AtkaPaisa checker. Runs fully in the browser: nothing typed or uploaded is sent anywhere. */
 (function () {
   "use strict";
   var S = CS.SOURCES, R = CS.REASONS;
@@ -672,11 +672,11 @@
   function ics(c) {
     var p = function (d) { return d.toISOString().slice(0, 10).replace(/-/g, ""); };
     var ev = timeline(c).slice(1).map(function (x, i) {
-      return ["BEGIN:VEVENT", "UID:cs-" + Date.now() + "-" + i + "@claimshield", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
-        "DTSTART;VALUE=DATE:" + p(x.d), "DTEND;VALUE=DATE:" + p(addDays(x.d, 1)), "SUMMARY:ClaimShield: claim " + (c.claim || "") + " – next step",
+      return ["BEGIN:VEVENT", "UID:cs-" + Date.now() + "-" + i + "@atkapaisa", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
+        "DTSTART;VALUE=DATE:" + p(x.d), "DTEND;VALUE=DATE:" + p(addDays(x.d, 1)), "SUMMARY:AtkaPaisa: claim " + (c.claim || "") + " – next step",
         "DESCRIPTION:" + x.t.replace(/[,;]/g, " "), "END:VEVENT"].join("\r\n");
     });
-    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ClaimShield//EN"].concat(ev).concat(["END:VCALENDAR"]).join("\r\n");
+    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//AtkaPaisa//EN"].concat(ev).concat(["END:VCALENDAR"]).join("\r\n");
   }
   function download(name, text, type) {
     var a = document.createElement("a");
@@ -766,12 +766,12 @@
     $("copyBtn").onclick = function () { out.select(); try { navigator.clipboard.writeText(out.value); } catch (e) { document.execCommand("copy"); } $("copyBtn").textContent = "Copied"; setTimeout(function () { $("copyBtn").textContent = "Copy"; }, 1500); };
     $("shareBtn").onclick = function () {
       var t = out.value;
-      if (navigator.share) { navigator.share({ title: "ClaimShield – " + L[cur][0], text: t }).then(function () { track("cs-share-letter"); }).catch(function () {}); }
+      if (navigator.share) { navigator.share({ title: "AtkaPaisa – " + L[cur][0], text: t }).then(function () { track("cs-share-letter"); }).catch(function () {}); }
       else { location.href = "mailto:?subject=" + encodeURIComponent(L[cur][0]) + "&body=" + encodeURIComponent(t.slice(0, 1800)); }
     };
-    $("dlBtn").onclick = function () { download("claimshield-" + slug(L[cur][0]) + ".txt", out.value); };
+    $("dlBtn").onclick = function () { download("atkapaisa-" + slug(L[cur][0]) + ".txt", out.value); };
     $("printBtn").onclick = function () { var w = window.open("", "_blank"); if (!w) return; w.document.write("<pre style='white-space:pre-wrap;font:14px/1.5 Georgia,serif;max-width:700px;margin:40px auto'>" + esc(out.value) + "</pre>"); w.document.close(); w.print(); };
-    $("icsBtn").onclick = function () { download("claimshield-reminders.ics", ics(c), "text/calendar"); track("cs-reminders"); };
+    $("icsBtn").onclick = function () { download("atkapaisa-reminders.ics", ics(c), "text/calendar"); track("cs-reminders"); };
 
     save(c, ev.level);
     track("cs-check/" + c.type + "/" + c.reason + "/" + ev.level);
@@ -780,7 +780,7 @@
   }
 
   /* ---------- save on device + outcome ---------- */
-  var KEY = "claimshield-case";
+  var KEY = "atkapaisa-case";
   function save(c, level) {
     try {
       var keep = {}; document.querySelectorAll("#checker input, #checker select, #checker textarea").forEach(function (e) {
@@ -819,7 +819,7 @@
     var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
     if (!deferred && !ios) return;
     var b = document.createElement("div"); b.id = "cs-install"; b.className = "installbar"; b.setAttribute("role", "dialog");
-    b.innerHTML = deferred ? '<span><b>Add ClaimShield to your home screen.</b> Opens like an app, works offline, and your case stays on this phone.</span><button class="btn" id="cs-inst" type="button">Install</button><button class="x" id="cs-x" type="button" aria-label="Close">×</button>'
+    b.innerHTML = deferred ? '<span><b>Add AtkaPaisa to your home screen.</b> Opens like an app, works offline, and your case stays on this phone.</span><button class="btn" id="cs-inst" type="button">Install</button><button class="x" id="cs-x" type="button" aria-label="Close">×</button>'
       : '<span><b>Keep it handy:</b> tap <b>Share</b> ⬆︎ then <b>Add to Home Screen</b>. Works offline; your case stays on this phone.</span><button class="x" id="cs-x" type="button" aria-label="Close">×</button>';
     document.body.appendChild(b);
     if (deferred) $("cs-inst").onclick = function () { track("cs-pwa-install-click"); deferred.prompt(); deferred = null; b.remove(); };

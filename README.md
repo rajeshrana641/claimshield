@@ -1,4 +1,4 @@
-# ClaimShield
+# AtkaPaisa
 
 Free self-help checker for rejected or underpaid health insurance claims in India.
 
@@ -7,6 +7,6 @@ Free self-help checker for rejected or underpaid health insurance claims in Indi
 - Runs in the browser: nothing typed or uploaded leaves the device. Anonymous counts via GoatCounter.
 - 28 pages: 10 rejection-reason pages, 3 escalation guides, outcomes (open data), privacy, about.
 
-Live: https://rajeshrana641.github.io/claimshield/
+Live: https://atkapaisa.com/
 
 Not legal or medical advice. Rules checked 2026-12-18.

@@ -1,4 +1,4 @@
-/* ClaimShield – Policy & loan red-flag check.
+/* AtkaPaisa – Policy & loan red-flag check.
    Reads a health policy, life policy or loan agreement / Key Fact Statement ON THIS DEVICE (pdf.js text layer,
    or on-device OCR for photos and scans) and looks for a fixed list of known catches. Each catch is tied to a rule
    and a source checked in Dec 2026. Nothing is uploaded. It is a red-flag check, not a legal review. */
@@ -219,7 +219,7 @@
     $("pcAgain").addEventListener("click", reset);
     $("pcPrint").addEventListener("click", function () { document.querySelectorAll(".pc-card").forEach(function (d) { d.open = true; }); window.print(); });
     $("pcShare").addEventListener("click", function () {
-      var txt = "Red-flag check – " + TYPES[kind] + " (ClaimShield, done on my phone)\n\n" + ["red", "watch", "good"].map(function (l) {
+      var txt = "Red-flag check – " + TYPES[kind] + " (AtkaPaisa, done on my phone)\n\n" + ["red", "watch", "good"].map(function (l) {
         return g[l].length ? LV[l][1].toUpperCase() + "\n" + g[l].map(function (c) { return "• " + c.r.t + (c.extra ? " (" + c.extra + ")" : "") + " – " + c.r.d; }).join("\n") : "";
       }).filter(Boolean).join("\n\n") + "\n\nCheck yours free: " + location.origin + location.pathname;
       track("pc-share");

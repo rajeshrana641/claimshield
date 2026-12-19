@@ -1,31 +1,84 @@
 {
- "name": "ClaimShield – check rejected claims, on your device",
- "short_name": "ClaimShield",
- "description": "Check rejected insurance and PF claims, failed UPI/ATM refunds and CIBIL errors against the rules, and get complaint letters. Runs on your device; nothing is uploaded.",
- "id": "/claimshield/",
- "start_url": "/claimshield/?source=app",
- "scope": "/claimshield/",
+ "name": "AtkaPaisa – get your stuck money back, on your device",
+ "short_name": "AtkaPaisa",
+ "description": "Check rejected insurance and PF claims, failed UPI/ATM refunds, CIBIL errors, unpaid final salary and loan papers against the rules, get complaint letters, and scan policies and loans for red flags. Runs on your device; nothing is uploaded.",
+ "id": "/",
+ "start_url": "/?source=app",
+ "scope": "/",
  "display": "standalone",
  "background_color": "#f6f8fb",
  "theme_color": "#14213d",
  "lang": "en-IN",
  "icons": [
-  {"src": "/claimshield/assets/icon-192.png", "sizes": "192x192", "type": "image/png"},
-  {"src": "/claimshield/assets/icon-512.png", "sizes": "512x512", "type": "image/png"},
-  {"src": "/claimshield/assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  {
+   "src": "/assets/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "/assets/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "/assets/icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
  ],
  "shortcuts": [
-  {"name": "Health insurance claim", "url": "/claimshield/?type=health#check"},
-  {"name": "PF / EPF claim", "url": "/claimshield/?type=pf#check"},
-  {"name": "Failed UPI / ATM payment", "url": "/claimshield/?type=pay#check"},
-  {"name": "Credit report (CIBIL) error", "url": "/claimshield/?type=credit#check"},
-  {"name": "Life insurance claim", "url": "/claimshield/?type=life#check"}
+  {
+   "name": "Health insurance claim",
+   "url": "/?type=health#check"
+  },
+  {
+   "name": "PF / EPF claim",
+   "url": "/?type=pf#check"
+  },
+  {
+   "name": "Failed UPI / ATM payment",
+   "url": "/?type=pay#check"
+  },
+  {
+   "name": "Credit report (CIBIL) error",
+   "url": "/?type=credit#check"
+  },
+  {
+   "name": "Life insurance claim",
+   "url": "/?type=life#check"
+  },
+  {
+   "name": "Unpaid salary / F&F",
+   "url": "/?type=job#check"
+  },
+  {
+   "name": "Policy & loan red-flag check",
+   "url": "/policy-check/"
+  }
  ],
  "share_target": {
-  "action": "/claimshield/share/",
+  "action": "/share/",
   "method": "POST",
   "enctype": "multipart/form-data",
-  "params": {"title": "title", "text": "text", "url": "url",
-   "files": [{"name": "files", "accept": ["image/*", ".jpg", ".jpeg", ".png", ".webp", "application/pdf", ".pdf"]}]}
+  "params": {
+   "title": "title",
+   "text": "text",
+   "url": "url",
+   "files": [
+    {
+     "name": "files",
+     "accept": [
+      "image/*",
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".webp",
+      "application/pdf",
+      ".pdf"
+     ]
+    }
+   ]
+  }
  }
 }
