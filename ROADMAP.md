@@ -1,6 +1,12 @@
 # AtkaPaisa roadmap
 
-## Monetisation track – ACTIVE, 2-month deadline (owner, 19 Dec 2026)
+## Monetisation track – TRAFFIC FIRST (owner, 19 Dec 2026, latest)
+**Latest owner word (19 Dec 2026):** build traffic first; Claude nudges him to set up money only once traffic is
+enough. Threshold for ads: **≥200 real visits/day averaged over 2 weeks in a row** (checked monthly). The ads
+notice posted on 19 Dec was withdrawn the same day; post a fresh 2–4 week notice only after the threshold is met.
+The plan below is kept for when that happens.
+
+### Earlier plan (19 Dec 2026, superseded on timing)
 **Owner directive (19 Dec 2026):** monetise atkapaisa.com and visaphotobooth.com within 2 months – deadline
 **19 Feb 2027**. Claude runs both sites as CEO; the owner only does steps that need his identity (sign-ups, bank/KYC).
 
@@ -15,7 +21,7 @@
 4. Announce changes 2–4 weeks ahead on /about/ and /privacy/ (done 19 Dec 2026 for ads).
 
 **Plan**
-- [x] 19 Dec 2026: ads notice on /about/ ("How it is paid for") and /privacy/ (Google cookies, EU/UK consent, no case data).
+- [ ] (at threshold) ads notice on /about/ ("How it is paid for") and /privacy/ (Google cookies, EU/UK consent, no case data).
 - [ ] Owner (now): add atkapaisa.com as a site in the same Google AdSense account as visaphotobooth.com; send
       the ca-pub ID. AdSense review takes days to weeks – apply first, it is the slowest step.
 - [ ] Claude, on approval: AdSense script + ads.txt on guide/reason pages only; widen the CSP **only on those
