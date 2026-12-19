@@ -1,0 +1,131 @@
+/* AtkaPaisa – My cases. Everything stays in this browser (localStorage); nothing is sent anywhere. */
+(function () {
+  "use strict";
+  var CASES = "atkapaisa-cases", KEY = "atkapaisa-case";
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (ch) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]; }); };
+  var DAY = 864e5;
+  var STATUS = [
+    ["notsent", "Not sent yet"],
+    ["waiting", "Sent – waiting for a reply"],
+    ["replied", "Got a reply – need to check it"],
+    ["escalated", "Escalated (Ombudsman / RBI / authority)"],
+    ["won", "Resolved – paid or fixed"],
+    ["closed", "Closed / stopped"]
+  ];
+  var LEVEL = { strong: "Strong case", fair: "Fair chance", fix: "Fixable", uphill: "Uphill", wait: "Not due yet", none: "Nothing owed" };
+  function track(p) { try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: p, title: p, event: true }); } catch (e) {} }
+  function load() { try { var l = JSON.parse(localStorage.getItem(CASES) || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+  function store(l) { try { localStorage.setItem(CASES, JSON.stringify(l)); return true; } catch (e) { return false; } }
+  function parse(s) { var d = new Date(s + "T00:00:00"); return isNaN(d) ? null : d; }
+  function fmt(d) { return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }); }
+  function today() { var t = new Date(); t.setHours(0, 0, 0, 0); return t; }
+  function done(c) { return c.status === "won" || c.status === "closed"; }
+
+  /* the next deadline still ahead; if all have passed, the last one (shown as overdue) */
+  function next(c) {
+    var t = today(), tl = (c.tl || []).map(function (x) { return { d: parse(x.d), t: x.t }; }).filter(function (x) { return x.d; });
+    tl.sort(function (a, b) { return a.d - b.d; });
+    var up = tl.filter(function (x) { return x.d >= t; })[0];
+    if (up) return { d: up.d, t: up.t, days: Math.round((up.d - t) / DAY), over: false };
+    var last = tl[tl.length - 1];
+    return last ? { d: last.d, t: last.t, days: Math.round((last.d - t) / DAY), over: true } : null;
+  }
+  function sortKey(c) { var n = next(c); return (done(c) ? 2e13 : 0) + (n ? (n.over ? -1e12 : 0) + n.d.getTime() : 1e13); }
+
+  function render() {
+    var list = load(), box = $("casesList");
+    $("casesCount").textContent = list.length ? list.length + (list.length === 1 ? " case" : " cases") + " saved on this phone" : "";
+    $("casesTools").hidden = !list.length;
+    if (!list.length) {
+      box.innerHTML = '<div class="note">No saved cases yet. Check a case, then tap <b>📌 Save to My cases</b> under the deadlines.</div><p><a class="btn" href="/#check">Check a case</a></p>';
+      return;
+    }
+    list.sort(function (a, b) { return sortKey(a) - sortKey(b); });
+    box.innerHTML = list.map(function (c) {
+      var n = next(c), when = "";
+      if (done(c)) when = '<p class="muted small">' + (c.status === "won" ? "🎉 Resolved." : "Closed.") + "</p>";
+      else if (n) when = '<p class="cs-next ' + (n.over ? "over" : n.days <= 3 ? "soon" : "") + '"><b>' + (n.over ? "Overdue since " + fmt(n.d) : n.days === 0 ? "Today" : n.days === 1 ? "Tomorrow" : "In " + n.days + " days – " + fmt(n.d)) + ":</b> " + esc(n.t) + "</p>" +
+        (n.over ? '<p class="small">All the dates for this case have passed. If you still have no answer, escalate now – <a href="/reply-check/?case=' + esc(c.id) + '">check what to do next</a>.</p>' : "");
+      return '<article class="cs-card" data-id="' + esc(c.id) + '">' +
+        '<div class="cs-head"><h2>' + esc(c.title) + "</h2>" + (c.level && LEVEL[c.level] ? '<span class="cs-lvl v-' + esc(c.level) + '">' + LEVEL[c.level] + "</span>" : "") + "</div>" +
+        (c.who ? '<p class="muted">' + esc(c.who) + "</p>" : "") + when +
+        '<label class="small">Where things stand<select class="cs-status">' + STATUS.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === c.status ? " selected" : "") + ">" + s[1] + "</option>"; }).join("") + "</select></label>" +
+        '<label class="small">My notes (complaint numbers, who I spoke to)<textarea class="cs-note" rows="2" maxlength="2000">' + esc(c.note || "") + "</textarea></label>" +
+        '<div class="row"><button type="button" class="btn ghost cs-open">Open in checker</button><a class="btn ghost" href="/reply-check/?case=' + esc(c.id) + '">They replied – check it</a><button type="button" class="linkbtn cs-del">Delete</button></div>' +
+        '<details class="small"><summary>All dates</summary><ol class="tl">' + (c.tl || []).map(function (x) { var d = parse(x.d); return "<li><b>" + (d ? fmt(d) : esc(x.d)) + "</b> – " + esc(x.t) + "</li>"; }).join("") + '</ol><p class="muted">Saved ' + fmt(new Date(c.created)) + (c.updated !== c.created ? ", updated " + fmt(new Date(c.updated)) : "") + "</p></details>" +
+        "</article>";
+    }).join("");
+    bind();
+  }
+
+  function update(id, f) { var l = load(); l.forEach(function (c) { if (c.id === id) { f(c); c.updated = Date.now(); } }); store(l); }
+  function bind() {
+    document.querySelectorAll(".cs-card").forEach(function (el) {
+      var id = el.getAttribute("data-id");
+      el.querySelector(".cs-status").addEventListener("change", function (e) { update(id, function (c) { c.status = e.target.value; }); track("cs-case-status/" + e.target.value); render(); });
+      var t; el.querySelector(".cs-note").addEventListener("input", function (e) { clearTimeout(t); var v = e.target.value; t = setTimeout(function () { update(id, function (c) { c.note = v; }); }, 400); });
+      el.querySelector(".cs-open").addEventListener("click", function () {
+        var c = load().filter(function (x) { return x.id === id; })[0]; if (!c) return;
+        try { localStorage.setItem(KEY, JSON.stringify({ v: c.v || {}, type: c.type, level: c.level, reason: c.reason, saved: Date.now() })); } catch (e) {}
+        location.href = "/#check";
+      });
+      el.querySelector(".cs-del").addEventListener("click", function () {
+        if (!confirm("Delete this case from this phone? This can't be undone.")) return;
+        store(load().filter(function (c) { return c.id !== id; })); track("cs-case-delete"); render();
+      });
+    });
+  }
+
+  /* calendar file with every upcoming date of every open case */
+  function ics() {
+    var t = today(), stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+    var ev = [];
+    load().filter(function (c) { return !done(c); }).forEach(function (c) {
+      (c.tl || []).forEach(function (x, i) {
+        var d = parse(x.d); if (!d || d < t) return;
+        var ds = x.d.replace(/-/g, ""), de = new Date(d.getTime() + DAY), dn = de.getFullYear() + ("0" + (de.getMonth() + 1)).slice(-2) + ("0" + de.getDate()).slice(-2);
+        var txt = function (s) { return String(s).replace(/[\\;,]/g, function (m) { return "\\" + m; }).replace(/\n/g, "\\n"); };
+        ev.push(["BEGIN:VEVENT", "UID:" + c.id + "-" + i + "@atkapaisa.com", "DTSTAMP:" + stamp, "DTSTART;VALUE=DATE:" + ds, "DTEND;VALUE=DATE:" + dn,
+          "SUMMARY:" + txt("AtkaPaisa: " + c.title + (c.who ? " (" + c.who + ")" : "")), "DESCRIPTION:" + txt(x.t + "\nOpen My cases: https://atkapaisa.com/cases/"),
+          "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + txt(x.t), "TRIGGER:-PT15H", "END:VALARM", "END:VEVENT"].join("\r\n"));
+      });
+    });
+    return ev.length ? ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//AtkaPaisa//My cases//EN", "CALSCALE:GREGORIAN"].concat(ev, ["END:VCALENDAR"]).join("\r\n") : null;
+  }
+  function download(name, text, type) {
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: type })); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+
+  function init() {
+    if (!$("casesList")) return;
+    render();
+    $("casesIcs").addEventListener("click", function () {
+      var f = ics(); if (!f) { $("casesMsg").textContent = "No upcoming dates in your open cases."; return; }
+      download("atkapaisa-deadlines.ics", f, "text/calendar"); track("cs-cases-ics");
+    });
+    $("casesExport").addEventListener("click", function () { download("atkapaisa-my-cases.json", JSON.stringify(load(), null, 2), "application/json"); track("cs-cases-export"); });
+    $("casesImport").addEventListener("change", function (e) {
+      var f = e.target.files && e.target.files[0]; if (!f) return;
+      var r = new FileReader();
+      r.onload = function () {
+        try {
+          var inc = JSON.parse(r.result); if (!Array.isArray(inc)) throw 0;
+          var l = load(), ids = {}; l.forEach(function (c) { ids[c.id] = 1; });
+          var add = inc.filter(function (c) { return c && c.id && c.type && Array.isArray(c.tl) && !ids[c.id]; });
+          store(add.concat(l)); $("casesMsg").textContent = add.length + " case(s) added."; render();
+        } catch (x) { $("casesMsg").textContent = "That file isn't an AtkaPaisa cases file."; }
+        e.target.value = "";
+      };
+      r.readAsText(f);
+    });
+    $("casesWipe").addEventListener("click", function () {
+      if (!confirm("Delete all saved cases from this phone?")) return;
+      try { localStorage.removeItem(CASES); localStorage.removeItem(KEY); } catch (x) {}
+      track("cs-cases-wipe"); render();
+    });
+  }
+  window.AtkaPaisaCases = { next: next, ics: ics, load: load, STATUS: STATUS };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();

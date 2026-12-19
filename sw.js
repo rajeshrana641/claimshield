@@ -3,7 +3,7 @@
    Pages: network first, saved copy when offline. Scripts/styles: saved copy first (versioned).
    The text reader (OCR) and PDF reader are saved the first time they're used.
    A shared letter is kept in this browser's cache only until the checker reads it, then deleted. */
-const VERSION = '7494e37245';
+const VERSION = '3a525d91de';
 const BASE = '/';
 const CORE = [
  "/reasons/pre-existing-disease/",
@@ -21,6 +21,8 @@ const CORE = [
  "/reasons/pf-claim-rejected/",
  "/reasons/pf-claim-pending-delay/",
  "/reasons/train-late-tdr-refund/",
+ "/reasons/train-cancelled-ac-failure-refund/",
+ "/reasons/gold-loan-gold-not-returned/",
  "/reasons/failed-upi-transaction-refund/",
  "/reasons/atm-cash-not-dispensed-refund/",
  "/reasons/payment-failed-money-debited-merchant/",
@@ -36,14 +38,18 @@ const CORE = [
  "/guides/rbi-ombudsman-complaint/",
  "/guides/",
  "/outcomes/",
+ "/cases/",
+ "/reply-check/",
  "/privacy/",
  "/about/",
  "/",
- "/assets/style.css?v=3b0d1856",
+ "/assets/style.css?v=80e2d21b",
  "/assets/gc.js?v=aba617f6",
- "/assets/app.js?v=58be129b",
- "/assets/policy.js?v=19cc0aaa",
- "/assets/data.js?v=a378ce61",
+ "/assets/app.js?v=213e593f",
+ "/assets/policy.js?v=2d90b5b6",
+ "/assets/data.js?v=e1b8d9aa",
+ "/assets/cases.js?v=83f94369",
+ "/assets/reply.js?v=eed4e48e",
  "/manifest.webmanifest",
  "/assets/icon-192.png"
 ];

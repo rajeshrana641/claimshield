@@ -61,8 +61,9 @@
     var t0 = qt || (restored && restored.type) || "";
     if (t0) setType(t0, false);
     else { TYPE = ""; $("checker").classList.add("notype"); document.querySelectorAll('input[name="ctype"]').forEach(function (r) { r.checked = false; }); }
-    if (restored) applyValues(restored.v);
+    if (restored) { applyValues(restored.v); showSpecific(); }
     if (qr && R[qr]) $("reason").value = qr;
+    if (q.get("loan")) { setRadio("loanKind", q.get("loan")); showSpecific(); }
     if (q.get("insurer")) { var m = CS.INSURERS.concat(CS.LIFE_INSURERS).filter(function (n) { return n.toLowerCase().indexOf(q.get("insurer").toLowerCase()) === 0; })[0]; if (m) $("insurer").value = m; }
     showSpecific();
   }
@@ -377,7 +378,7 @@
 
     var g = [
       "Date: " + today, "",
-      "To,", "The Grievance Redressal Officer", ins, "(email: [grievance email from your policy or rejection letter])", "",
+      "To,", "The Grievance Redressal Officer", ins, "(email: " + (insurerEmail(c) || "[grievance email from your policy or rejection letter]") + ")", "",
       "Subject: Grievance against " + what + " – Policy No. " + pol + ", Claim No. " + clm, "",
       "Dear Sir/Madam,", "",
       (c.type === "life" ? "I am writing about the claim under the life insurance policy of " + pat + (c.event ? " (date of death " + fmt(c.event) + ")" : "") + ", for " + amt + "." : "I am writing about the claim for " + pat + ", admitted to " + hosp + " on " + adm + ", for " + amt + ".") + " By your letter dated " + dec + " you communicated the " + what + (c.reasonName ? ", citing: " + c.reasonName : "") + ".", "",
@@ -1053,6 +1054,8 @@
       .map(function (x) { return '<a class="hl-btn" href="' + VP + x[0] + '" target="_blank" rel="noopener" data-h="' + x[0] + '"><span>' + x[1] + "</span>" + x[2] + "</a>"; }).join("") + "</div></div>";
     h += '<h3>Your deadlines</h3><ol class="tl">' + tl.map(function (x) { return "<li><b>" + fmt(x.d) + "</b> – " + x.t + "</li>"; }).join("") + "</ol>";
     h += '<p><button class="btn ghost" id="icsBtn" type="button">Add these reminders to my calendar</button></p>';
+    h += '<div class="savecase"><button class="btn" id="saveCaseBtn" type="button">📌 Save to My cases</button> <span class="muted small" id="saveCaseNote">Keeps the deadlines and lets you track replies – only on this phone. <a href="/cases/">My cases</a></span></div>';
+    h += contactBox(c);
     h += '<h3>Your letters</h3><p class="muted">Edit anything in square brackets. Nothing here leaves your device.</p>';
     h += '<div class="tabs" role="tablist">' + L.map(function (x, i) { return '<button type="button" class="tab' + (i ? "" : " on") + '" data-t="' + i + '">' + (i + 1) + ". " + x[0] + "</button>"; }).join("") + "</div>";
     h += '<textarea id="letterOut" rows="18" spellcheck="true"></textarea>';
@@ -1061,6 +1064,12 @@
     h += '<p class="muted small">Where to send: ' + WHERE[c.type === "life" ? "health" : c.type] + "</p>";
     h += reportBox(c);
     $("result").innerHTML = h; $("result").hidden = false; $("outcome").hidden = false; setOutcome(c.type); bindReport(c); bindReminder(c);
+    $("saveCaseBtn").addEventListener("click", function () {
+      var r; try { r = saveCase(c, ev, tl); } catch (e) { $("saveCaseNote").textContent = "Couldn't save on this phone (private browsing may block it)."; return; }
+      $("saveCaseNote").innerHTML = (r === "updated" ? "Updated in" : "Saved to") + ' <a href="/cases/">My cases</a> on this phone.';
+      $("saveCaseBtn").disabled = true; track("cs-case-" + r + "/" + c.type);
+    });
+    document.querySelectorAll("#result .ct-link").forEach(function (l) { l.addEventListener("click", function () { track("cs-contact/" + l.getAttribute("data-ct").replace(/[^a-z0-9]+/gi, "-").toLowerCase()); }); });
     document.querySelectorAll("#result .hl-btn, #result .item-tool").forEach(function (l) { l.addEventListener("click", function () { track("cs-to-vpb/" + l.getAttribute("data-h").replace(/\//g, "")); }); });
 
     var cur = 0, out = $("letterOut"); out.value = L[0][1];
@@ -1109,6 +1118,39 @@
   function gcalLink(rm) {
     return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(rm.title) + "&dates=" + utc(rm.at) + "/" + utc(new Date(rm.at.getTime() + 15 * 60000)) + "&details=" + encodeURIComponent(rm.body);
   }
+  /* ---------- where to send it: official grievance contacts ---------- */
+  function contactsFor(c) {
+    var C = CS.CONTACTS || [], out = [];
+    if ((c.type === "health" || c.type === "life") && c.insurer) C.forEach(function (k) { if (!k.kind && k.n === c.insurer) out.push(k); });
+    var typed = (c.type === "pay" ? c.bank : c.type === "credit" || c.type === "loan" ? c.lender : "") || "";
+    typed = typed.trim();
+    if (typed) C.forEach(function (k) { if (k.m && k.kind !== "bureau" && k.m.test(typed)) out.push(k); });
+    if (c.type === "credit") C.forEach(function (k) { if (k.kind === "bureau") out.push(k); });
+    return out;
+  }
+  function insurerEmail(c) { var k = contactsFor(c)[0]; return k && !k.kind && k.ok >= 1 && k.email ? k.email : null; }
+  function mailto(e) { return '<a href="mailto:' + esc(e) + '">' + esc(e) + "</a>"; }
+  function srcName(k) { return CS.CONTACT_SRC[k] && CS.CONTACT_SRC[k][1] ? '<a href="' + CS.CONTACT_SRC[k][1] + '" target="_blank" rel="noopener">' + esc(CS.CONTACT_SRC[k][0]) + "</a>" : "the company's own website"; }
+  function contactBox(c) {
+    var ks = contactsFor(c), checked = fmt(new Date(CS.CONTACTS_CHECKED + "T00:00:00")), h = "";
+    ks.forEach(function (k) {
+      h += '<div class="ct"><b>' + esc(k.n) + "</b>" + (k.note ? ' <span class="muted small">(' + esc(k.note) + ")</span>" : "");
+      if (k.email) h += "<p>Grievance Redressal Officer: " + mailto(k.email) + ' <span class="ct-ok ct-' + (k.ok === 2 ? "2" : "1") + '">' + (k.ok === 2 ? "✓ matches in two official lists" : "from one official list – check it against your policy or letter") + "</span></p>";
+      if (k.alt) h += "<p>The official lists show different addresses:</p><ul class=\"small\">" + k.alt.map(function (a) { return "<li>" + mailto(a[0]) + " – " + srcName(a[1]) + "</li>"; }).join("") + "</ul><p class=\"small\">Use the one printed on your policy, rejection letter or the company's website. Sending to both is fine.</p>";
+      if (k.gro) h += "<p>Grievance Redressal Officer: " + mailto(k.gro) + "</p>";
+      if (k.pno) h += "<p>Principal Nodal Officer" + (k.gro ? "" : " (escalate here if the first reply doesn't solve it)") + ": " + mailto(k.pno) + "</p>";
+      if (k.phone) h += '<p class="small">Grievance helpline: <a href="tel:' + k.phone.replace(/\s/g, "") + '">' + esc(k.phone) + "</a></p>";
+      if (k.url) h += '<p><a class="ct-link" href="' + k.url + '" target="_blank" rel="noopener" data-ct="' + esc(k.n) + '">' + (k.kind === "bureau" ? "Raise a dispute on " + esc(k.n) + "'s website" : "Official grievance page") + " →</a></p>";
+      h += '<p class="muted small">Source: ' + k.src.map(srcName).join(" · ") + " · checked " + checked + "</p></div>";
+    });
+    if (!ks.length || (c.type !== "credit" && !ks.some(function (k) { return k.kind !== "bureau"; }))) {
+      if (c.type === "health" || c.type === "life") h += '<p class="small">Find your insurer\'s Grievance Redressal Officer on ' + srcName(c.type === "life" ? "cioLife" : "irdai") + ", or use the address printed on your policy or rejection letter.</p>";
+      else if (c.type === "pay" || c.type === "loan" || c.type === "credit") h += '<p class="small">RBI requires every bank to show its Principal Nodal Officer\'s name, email and phone on its website – search the bank\'s site for "Principal Nodal Officer". ' + (c.type === "pay" || c.type === "loan" ? "Type the bank's name above to see its details if we have them." : "") + "</p>";
+      else return "";
+    }
+    return '<div class="contacts"><h3>📮 Where to send it</h3>' + h + "</div>";
+  }
+
   function reminderBox(c) {
     if (c.type !== "train" || ["t_late", "t_connect"].indexOf(c.reason) < 0 || c.tdrStatus !== "no") return "";
     var rm = trainReminder(c);
@@ -1159,15 +1201,32 @@
 
   /* ---------- save on device + outcome ---------- */
   var KEY = "atkapaisa-case";
+  function formValues() {
+    var keep = {}; document.querySelectorAll("#checker input, #checker select, #checker textarea").forEach(function (e) {
+      if (e.type === "radio") { if (e.checked && e.name !== "ctype") keep["r:" + e.name] = e.value; return; }
+      if (!e.id || e.type === "file" || e.id === "letterText" || /^(rIssue|oStage|oResult)$/.test(e.id)) return;
+      keep[e.id] = e.value;
+    });
+    return keep;
+  }
   function save(c, level) {
-    try {
-      var keep = {}; document.querySelectorAll("#checker input, #checker select, #checker textarea").forEach(function (e) {
-        if (e.type === "radio") { if (e.checked && e.name !== "ctype") keep["r:" + e.name] = e.value; return; }
-        if (!e.id || e.type === "file" || e.id === "letterText" || /^(rIssue|oStage|oResult)$/.test(e.id)) return;
-        keep[e.id] = e.value;
-      });
-      localStorage.setItem(KEY, JSON.stringify({ v: keep, type: c.type, level: level, reason: c.reason, insurer: c.insurer, saved: Date.now() }));
-    } catch (e) {}
+    try { localStorage.setItem(KEY, JSON.stringify({ v: formValues(), type: c.type, level: level, reason: c.reason, insurer: c.insurer, saved: Date.now() })); } catch (e) {}
+  }
+
+  /* ---------- My cases: several cases kept on this device only ---------- */
+  var CASES = "atkapaisa-cases";
+  function iso(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function caseWho(c) { return c.type === "train" ? (c.trainNo ? "Train " + c.trainNo : "") + (c.pnr ? " · PNR " + c.pnr : "") : c.insurer && !/Other/.test(c.insurer) ? c.insurer : c.bank || c.lender || c.employer || (c.type === "pf" ? "EPFO" : ""); }
+  function saveCase(c, ev, tl) {
+    var list = []; try { list = JSON.parse(localStorage.getItem(CASES) || "[]"); } catch (e) {}
+    var who = caseWho(c), now = Date.now();
+    var rec = { id: "c" + now.toString(36), created: now, updated: now, type: c.type, reason: c.reason, title: c.reasonName || CS.TYPE_LABEL[c.type] || c.type,
+      who: who, level: ev.level, status: "notsent", tl: tl.map(function (x) { return { d: iso(x.d), t: x.t.replace(/<[^>]+>/g, "") }; }), v: formValues() };
+    var same = list.filter(function (x) { return x.type === rec.type && x.reason === rec.reason && x.who === rec.who; })[0];
+    if (same) { rec.id = same.id; rec.created = same.created; rec.status = same.status; rec.note = same.note; list = list.map(function (x) { return x.id === same.id ? rec : x; }); }
+    else list.unshift(rec);
+    localStorage.setItem(CASES, JSON.stringify(list.slice(0, 50)));
+    return same ? "updated" : "saved";
   }
   function restore() {
     try {
@@ -1205,7 +1264,7 @@
     $("cs-x").onclick = function () { try { localStorage.setItem("cs-noinstall", "1"); } catch (e) {} b.remove(); };
   }
   function wipe() {
-    try { localStorage.removeItem(KEY); } catch (e) {}
+    try { localStorage.removeItem(KEY); localStorage.removeItem(CASES); } catch (e) {}
     if (window.caches) caches.delete("cs-share");
     document.querySelectorAll("#checker input, #checker textarea").forEach(function (e) { if (e.type === "radio") e.checked = false; else if (e.type !== "file") e.value = ""; else e.value = null; });
     $("result").hidden = true; $("resumeNote").hidden = true; $("outcome").hidden = true;
@@ -1235,6 +1294,6 @@
     }
   }
 
-  window.AtkaPaisa = { evaluate: evaluate, validate: validate, letters: letters, timeline: timeline, collect: collect };
+  window.AtkaPaisa = { evaluate: evaluate, validate: validate, letters: letters, timeline: timeline, collect: collect, contactsFor: contactsFor, contactBox: contactBox };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

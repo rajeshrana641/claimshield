@@ -128,3 +128,68 @@ Object.assign(CS.REASONS, {
   n_recovery: { name: "Still getting recovery calls / EMI debits after closing", kw: ["recovery", "overdue", "emi", "bounce", "agent"] }
 });
 CS.TYPE_LABEL = { train: "Train ticket refund (TDR)", health: "Health insurance", life: "Life insurance", pf: "PF / EPF", pay: "Failed UPI / ATM / card", credit: "Credit report (CIBIL)", job: "Salary / F&F after leaving a job", loan: "Loan closed – papers / NOC" };
+
+/* ---------- grievance contacts ----------
+   Insurers: IRDAI's list of GROs (policyholder.gov.in) and the Council for Insurance Ombudsmen's GRO lists (cioins.co.in),
+   plus the insurer's own website where checked. "ok": 2 = two official sources agree; 1 = one official source; 0 = official lists differ (both shown).
+   Banks/NBFCs/bureaus: the organisation's own website (RBI requires banks to publish their Principal Nodal Officer's details there). */
+CS.CONTACTS_CHECKED = "2026-12-19";
+CS.CONTACT_SRC = {
+  irdai: ["IRDAI – list of insurers' Grievance Redressal Officers", "https://policyholder.gov.in/web/guest/list-of-gros"],
+  cio: ["Council for Insurance Ombudsmen – GROs of general & health insurers", "https://cioins.co.in/GRONonLife"],
+  cioLife: ["Council for Insurance Ombudsmen – GROs of life insurers", "https://cioins.co.in/GROLife"],
+  own: ["the company's own website", ""]
+};
+CS.CONTACTS = [
+  /* health & general insurers – names match CS.INSURERS */
+  { n: "Star Health", email: "gro@starhealth.in", ok: 2, phone: "1800 425 2255", url: "https://www.starhealth.in/grievance-redressal", src: ["irdai", "cio"] },
+  { n: "Care Health", email: "gro@careinsurance.com", ok: 2, phone: "1800 102 4488", url: "https://www.careinsurance.com/customer-grievance-redressal.html", src: ["irdai", "cio"] },
+  { n: "Niva Bupa", ok: 0, alt: [["gro@nivabupa.com", "cio"], ["gro@maxbupa.com", "irdai"]], phone: "1860 500 8888", src: ["irdai", "cio"] },
+  { n: "Aditya Birla Health", email: "gro.healthinsurance@adityabirlacapital.com", ok: 2, phone: "1800 270 7000", src: ["irdai", "cio"] },
+  { n: "ManipalCigna", email: "gro@manipalcigna.com", ok: 2, phone: "1800 102 4462", url: "https://www.manipalcigna.com/grievance-redressal", src: ["irdai", "cio"] },
+  { n: "HDFC ERGO", email: "gro@hdfcergo.com", ok: 2, phone: "1800 102 0333", url: "https://www.hdfcergo.com/customer-voice/grievances", src: ["irdai", "cio"] },
+  { n: "ICICI Lombard", email: "gro@icicilombard.com", ok: 2, phone: "022 6687 7111", url: "https://www.icicilombard.com/grievance-redressal", src: ["irdai", "cio"] },
+  { n: "Bajaj General (Bajaj Allianz)", ok: 0, alt: [["ggro@bajajgeneral.com", "cio"], ["ggro@bajajallianz.co.in", "irdai"]], phone: "80809 45060", src: ["irdai", "cio"] },
+  { n: "Tata AIG", email: "gro@tataaig.com", ok: 2, phone: "022 6693 3715", url: "https://www.tataaig.com/grievance-redressal-policy", src: ["irdai", "cio"] },
+  { n: "SBI General", email: "gro@sbigeneral.in", ok: 2, phone: "1800 22 1111", url: "https://www.sbigeneral.in/portal/grievance-redressal", src: ["irdai", "cio"] },
+  { n: "New India Assurance", ok: 0, alt: [["gro.io@newindia.co.in", "cio"], ["gro@newindia.co.in", "irdai"]], phone: "1800 209 1415", src: ["irdai", "cio"] },
+  { n: "United India", email: "gro@uiic.co.in", ok: 2, url: "https://uiic.co.in/en/customercare/grievance", src: ["irdai", "cio"] },
+  { n: "National Insurance", email: "griho@nic.co.in", ok: 2, phone: "1800 345 0330", src: ["irdai", "cio"] },
+  { n: "Oriental Insurance", email: "gro@orientalinsurance.co.in", ok: 2, phone: "1800 118 485", src: ["irdai", "cio"] },
+  { n: "Reliance General", ok: 0, note: "Now IndusInd General Insurance.", alt: [["legalclaimshelpdesk@indusindinsurance.com", "cio"], ["rgicl.grievances@relianceada.com", "irdai"]], src: ["irdai", "cio"] },
+  { n: "Go Digit", ok: 0, alt: [["gro@godigit.com", "cio"], ["grievance@godigit.com", "irdai"]], phone: "1800 258 5956", src: ["irdai", "cio"] },
+  { n: "Acko", email: "gro@acko.com", ok: 2, url: "https://www.acko.com/customer-service/grievance-redressal/", src: ["irdai", "cio"] },
+  { n: "IFFCO Tokio", email: "gro@iffcotokio.co.in", ok: 2, phone: "1800 103 5499", src: ["irdai", "cio"] },
+  { n: "Chola MS", email: "gro@cholams.murugappa.com", ok: 2, phone: "1800 208 5544", url: "https://www.cholainsurance.com/grievance-redressal", src: ["irdai", "cio"] },
+  { n: "Royal Sundaram", email: "gro@royalsundaram.in", ok: 2, phone: "1860 425 0000", src: ["irdai", "cio"] },
+  { n: "Zurich Kotak", email: "grievanceofficer@kotak.com", ok: 2, phone: "1800 266 4545", src: ["irdai", "cio"] },
+  { n: "Future Generali", ok: 0, note: "Now Generali Central Insurance.", alt: [["gcigro@generalicentral.com", "cio"], ["fggro@futuregenerali.in", "irdai"]], src: ["irdai", "cio"] },
+  { n: "Galaxy Health", email: "gro@galaxyhealth.com", ok: 1, src: ["cio"] },
+  { n: "Narayana Health", email: "gro@narayanahealth.insurance", ok: 1, src: ["cio"] },
+  /* life insurers – names match CS.LIFE_INSURERS */
+  { n: "LIC", email: "co_complaints@licindia.com", ok: 1, url: "https://licindia.in/grievances", src: ["cioLife"] },
+  { n: "HDFC Life", email: "gro@hdfclife.com", ok: 2, url: "https://hdfclife.com/customer-service/grievance-redressal", src: ["cioLife", "own"] },
+  { n: "ICICI Prudential Life", ok: 0, alt: [["gro@icicilife.com", "cioLife"], ["gro@iciciprulife.com", "cioLife"]], src: ["cioLife"] },
+  { n: "SBI Life", ok: 0, alt: [["gro@sbilife.co.in", "cioLife"], ["ccseoffice@sbilife.co.in", "cioLife"]], src: ["cioLife"] },
+  { n: "Axis Max Life", ok: 0, alt: [["gro@axismaxlife.com", "cioLife"], ["gro@maxlifeinsurance.com", "cioLife"]], src: ["cioLife"] },
+  { n: "Bajaj Life (Bajaj Allianz Life)", ok: 0, alt: [["gro@bajajlife.com", "cioLife"], ["gro@bajajallianz.co.in", "cioLife"]], src: ["cioLife"] },
+  { n: "Tata AIA", email: "gro@tataaia.com", ok: 2, url: "https://www.tataaia.com/customer-service/grievance-redressal.html", src: ["cioLife", "own"] },
+  { n: "Kotak Life", email: "gro@kotak.com", ok: 1, src: ["cioLife"] },
+  { n: "Aditya Birla Sun Life", ok: 0, alt: [["grievance.lifeinsurance@adityabirlacapital.com", "cioLife"]], src: ["cioLife"] },
+  { n: "PNB MetLife", email: "gro@pnbmetlife.co.in", ok: 1, src: ["cioLife"] },
+  { n: "Canara HSBC Life", email: "gro@canarahsbclife.in", ok: 2, url: "https://www.canarahsbclife.com/contact-us/grievance-redressal", src: ["cioLife", "own"] },
+  /* banks & NBFCs – matched from the typed name */
+  { n: "State Bank of India", m: /\bsbi\b(?!\s*(life|general|card))|state\s+bank\s+of\s+india/i, kind: "bank", pno: "gm.customer@sbi.co.in", url: "https://sbi.bank.in/web/customer-care/contact-us", src: ["own"] },
+  { n: "HDFC Bank", m: /hdfc\s*bank|^hdfc$/i, kind: "bank", url: "https://www.hdfc.bank.in/need-help/grievance-redressal", src: ["own"] },
+  { n: "ICICI Bank", m: /icici\s*bank|^icici$/i, kind: "bank", pno: "pno@icicibank.com", url: "https://www.icici.bank.in/personal-banking/loans/cardless-emi/grievance-redressal", src: ["own"] },
+  { n: "Axis Bank", m: /axis\s*bank|^axis$/i, kind: "bank", url: "https://application.axis.bank.in/Webforms/axis-support/GRODetails.aspx", src: ["own"] },
+  { n: "Kotak Mahindra Bank", m: /kotak(\s*mahindra)?\s*bank|^kotak$/i, kind: "bank", url: "https://www.kotak.bank.in/en/customer-service/grievance-redressal.html", src: ["own"] },
+  { n: "Punjab National Bank", m: /\bpnb\b(?!\s*(met|housing))|punjab\s+national/i, kind: "bank", pno: "care@pnb.bank.in", url: "https://pnb.bank.in/Lodge-Complaint.html", src: ["own"] },
+  { n: "Bank of Baroda", m: /bank\s+of\s+baroda|\bbob\b/i, kind: "bank", url: "https://www.bankofbaroda.bank.in/customer-support/grievance-redressal", src: ["own"] },
+  { n: "Bajaj Finance", m: /bajaj\s*(finance|finserv)/i, kind: "nbfc", gro: "grievanceredressalteam@bajajfinserv.in", pno: "ospno@bajajfinserv.in", url: "https://www.bajajfinserv.in/raise-a-complaint-query-or-request", src: ["own"] },
+  /* credit bureaus – shown for every credit-report case */
+  { n: "TransUnion CIBIL", m: /cibil|transunion/i, kind: "bureau", url: "https://www.cibil.com/consumer-dispute-resolution", src: ["own"] },
+  { n: "Experian", m: /experian/i, kind: "bureau", url: "https://consumer.experian.in/ECSINDIA-DCE/", src: ["own"] },
+  { n: "Equifax", m: /equifax/i, kind: "bureau", url: "https://d2c.equifax.co.in/eport/dispute.jsp", src: ["own"] },
+  { n: "CRIF High Mark", m: /crif|high\s*mark/i, kind: "bureau", url: "https://crifhighmark.com/raise-a-dispute", src: ["own"] }
+];

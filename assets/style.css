@@ -187,3 +187,29 @@ nav a{padding:8px 11px}}
 
 .remind{margin:16px 0;padding:14px 16px;border-radius:12px;background:#eef6f4;border:1px solid #bfe0d8}
 .remind h3{margin:0 0 6px;font-size:16px}.remind .btn{margin:6px 6px 0 0}
+
+/* where to send it */
+.contacts{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:16px 0;background:#fbfcfe}
+.contacts h3{margin-top:0}
+.contacts .ct{padding:8px 0;border-top:1px solid var(--line)}
+.contacts .ct:first-of-type{border-top:0}
+.contacts .ct p{margin:4px 0}
+.contacts a{word-break:break-all}
+.ct-ok{font-size:.8em;padding:1px 6px;border-radius:8px;white-space:normal}
+.ct-2{background:var(--okbg);color:var(--ok)}
+.ct-1{background:var(--warnbg);color:var(--warn)}
+
+/* my cases + reply checker */
+.savecase{margin:14px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cs-card{border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0;background:#fbfcfe}
+.cs-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.cs-head h2{font-size:1.05rem;margin:0}
+.cs-lvl{font-size:.75rem;padding:2px 8px;border-radius:10px;white-space:nowrap}
+.cs-lvl.v-strong{background:var(--okbg);color:var(--ok)}.cs-lvl.v-fair,.cs-lvl.v-fix{background:var(--infobg);color:var(--info)}
+.cs-lvl.v-uphill{background:var(--nobg);color:var(--no)}.cs-lvl.v-wait,.cs-lvl.v-none{background:var(--warnbg);color:var(--warn)}
+.cs-next{padding:8px 10px;border-radius:8px;background:var(--infobg);margin:8px 0}
+.cs-next.soon{background:var(--warnbg)}.cs-next.over{background:var(--nobg)}
+.cs-card select,.cs-card textarea{width:100%;margin-top:4px}
+.cs-card label{display:block;margin:8px 0}
+.cs-tools .row{flex-wrap:wrap}
+.chk{display:flex;gap:8px;align-items:center}

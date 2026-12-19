@@ -20,6 +20,7 @@ sw = root / "sw.js"
 s = sw.read_text(encoding="utf-8")
 version = md5("".join(sorted(assets.values())).encode())[:10]
 s2 = re.sub(r"const VERSION = '[0-9a-f]+';", "const VERSION = '%s';" % version, s)
+s2 = re.sub(r"/assets/([\w-]+\.(?:js|css))\?v=[0-9a-f]+", lambda m: "/assets/%s?v=%s" % (m.group(1), assets.get(m.group(1), "0")), s2)
 if s2 != s:
     sw.write_text(s2, encoding="utf-8")
 print("pages updated:", changed, "| offline cache version:", version)

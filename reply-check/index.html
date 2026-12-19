@@ -1,0 +1,44 @@
+<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Got a reply from the insurer or bank? Check it and your next step | AtkaPaisa</title><meta name="description" content="Paste the insurer's, bank's or EPFO's reply: see if it's a rejection, part payment or holding reply, what's missing, your Ombudsman deadline and a draft escalation.">
+<link rel="canonical" href="https://atkapaisa.com/reply-check/"><meta property="og:title" content="Got a reply from the insurer or bank? Check it and your next step | AtkaPaisa"><meta property="og:description" content="Paste the insurer's, bank's or EPFO's reply: see if it's a rejection, part payment or holding reply, what's missing, your Ombudsman deadline and a draft escalation.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://atkapaisa.com/reply-check/"><meta property="og:image" content="https://atkapaisa.com/assets/og/reply-check.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Check a reply"><meta property="og:site_name" content="AtkaPaisa"><meta property="og:locale" content="en_IN"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://atkapaisa.com/assets/og/reply-check.png">
+<meta name="theme-color" content="#14213d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 28'%3E%3Cpath d='M13 1 2 5v8c0 7 4.7 12.2 11 14 6.3-1.8 11-7 11-14V5L13 1z' fill='%2312806a'/%3E%3C/svg%3E">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://gc.zgo.at 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://passportphotorr.goatcounter.com; img-src 'self' data: blob: https://passportphotorr.goatcounter.com; style-src 'self' 'unsafe-inline'; font-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"><meta name="referrer" content="no-referrer">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="/assets/style.css?v=80e2d21b">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "AtkaPaisa", "item": "https://atkapaisa.com/"}, {"@type": "ListItem", "position": 2, "name": "Check a reply", "item": "https://atkapaisa.com/reply-check/"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "When can I go to the Insurance Ombudsman?", "acceptedAnswer": {"@type": "Answer", "text": "After you complain to the insurer in writing and it rejects the complaint, sends a reply you don't accept, or doesn't reply within one month. File within one year of the rejection or of the month ending without a reply."}}, {"@type": "Question", "name": "When can I go to the RBI Ombudsman?", "acceptedAnswer": {"@type": "Answer", "text": "After you complain to the bank, NBFC or credit bureau and get no reply in 30 days (or the specific RBI timeline, if longer), or a reply you don't accept. Under the 2026 scheme, file within 90 days of that timeline or the last reply, whichever is later."}}]}</script>
+</head><body>
+<header class="top"><div class="wrap"><a class="logo" href="/"><svg width="26" height="28" viewBox="0 0 26 28" aria-hidden="true"><path d="M13 1 2 5v8c0 7 4.7 12.2 11 14 6.3-1.8 11-7 11-14V5L13 1z" fill="#12806a"/><path d="m8 14 3.5 3.5L18.5 10" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>AtkaPaisa</a>
+<nav><a href="/#check">Check my case</a><a href="/policy-check/" class="nav-new">Red flags</a><a href="/reasons/">Problems</a><a href="/guides/">Guides</a></nav></div></header>
+<main><div class="wrap"><p class="crumbs"><a href="/">AtkaPaisa</a></p><div class="card article"><h1>Got a reply? Check what it means</h1>
+<p>Paste the reply from the insurer, bank, lender, EPFO, employer or IRCTC. We'll tell you what kind of reply it is, what's missing, and your next step with its deadline – and draft the escalation. It runs on this device; the text isn't uploaded.</p>
+<p class="note" id="rcCaseNote" hidden></p>
+<div class="grid">
+<div><label for="rcType">What is the complaint about?</label><select id="rcType"></select></div>
+<div><label for="rcWho">Company (optional)</label><input type="text" id="rcWho" placeholder="e.g. Star Health, SBI"></div>
+<div><label for="rcComplained">Date you complained to them</label><input type="date" id="rcComplained"></div>
+<div><label for="rcRef">Complaint number (optional)</label><input type="text" id="rcRef"></div>
+</div>
+<p><label class="chk"><input type="checkbox" id="rcNoReply"> No reply yet</label></p>
+<div id="rcReplyBox">
+<label for="rcReplied">Date of their reply</label><input type="date" id="rcReplied">
+<label for="rcText">Paste their reply</label><textarea id="rcText" rows="8" placeholder="Paste the email or letter text here. Remove account numbers if you like – we don't need them."></textarea>
+</div>
+<p><button class="btn big" type="button" id="rcGo">Check the reply</button></p>
+<div id="rcOut" aria-live="polite"></div>
+<h2>How the deadlines work</h2>
+<ul>
+<li><b>Insurance:</b> the insurer should resolve your complaint within 2 weeks. If it rejects it, or doesn't reply within a month, you can go to the Insurance Ombudsman – within one year of the rejection, or of the month ending with no reply.<a class="src" href="https://www.gicouncil.in/insurance-education/complaint-channels/complaints-and-grievances" target="_blank" rel="noopener">source</a><a class="src" href="https://www.cioins.co.in/" target="_blank" rel="noopener">official source</a></li>
+<li><b>Banks, NBFCs, credit bureaus:</b> wait 30 days (or the specific RBI timeline, if longer) or until they reply, then file with the RBI Ombudsman within 90 days of that timeline or their last reply, whichever is later.<a class="src" href="https://rbi.org.in/Scripts/FAQView.aspx?Id=153" target="_blank" rel="noopener">official source</a></li>
+<li><b>PF:</b> EPFiGMS, then CPGRAMS. <b>Salary / gratuity:</b> the labour authority, within three years. <b>Train refunds:</b> Rail Madad, then the consumer commission.</li>
+</ul>
+<p class="muted small">This reads the words in the reply and can miss things – always read it yourself. It isn't legal advice.</p>
+</div></div></main>
+<footer><div class="wrap"><p><b>AtkaPaisa</b> is a free self-help tool for consumers in India. It is not a law firm, insurer, broker, bank or claims consultant, does not represent you, and is not legal or medical advice. Rules were checked against the linked sources on 2026-12-19; always read your own policy wording.</p>
+<p class="more"><b>More free tools from the same maker:</b> <a href="https://visaphotobooth.com/" rel="noopener">VisaPhotoBooth – passport photos &amp; PDF tools on your device</a></p>
+<p>Your answers and files stay on your device. <a href="/privacy/">Privacy</a> · <a href="/about/">About</a> · <a href="/reasons/">All rejection reasons</a> · <a href="/guides/">Guides</a> · <a href="/outcomes/">Outcomes</a> · <a href="/cases/">My cases</a> · <a href="/reply-check/">Check a reply</a></p></div></footer>
+<script src="/assets/reply.js?v=eed4e48e"></script>
+<script src="/assets/gc.js?v=aba617f6"></script>
+<script data-goatcounter="https://passportphotorr.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script></body></html>
