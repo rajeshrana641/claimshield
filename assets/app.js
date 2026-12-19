@@ -28,6 +28,7 @@
   }
   function setType(t, keep) {
     TYPE = CS.REASONS_BY_TYPE[t] ? t : "health";
+    $("checker").classList.remove("notype");
     setRadio("ctype", TYPE);
     var insList = TYPE === "life" ? CS.LIFE_INSURERS : CS.INSURERS, ins = $("insurer"), iv = ins.value, rv = $("reason").value;
     fill(ins, insList.map(function (n) { return [n, n]; }));
@@ -50,7 +51,9 @@
     $("checkBtn").addEventListener("click", run);
     $("outcomeBtn").addEventListener("click", sendOutcome);
     var restored = (qr || qt) ? null : restore();
-    setType(qt || (restored && restored.type) || "health", false);
+    var t0 = qt || (restored && restored.type) || "";
+    if (t0) setType(t0, false);
+    else { TYPE = ""; $("checker").classList.add("notype"); document.querySelectorAll('input[name="ctype"]').forEach(function (r) { r.checked = false; }); }
     if (restored) applyValues(restored.v);
     if (qr && R[qr]) $("reason").value = qr;
     if (q.get("insurer")) { var m = CS.INSURERS.concat(CS.LIFE_INSURERS).filter(function (n) { return n.toLowerCase().indexOf(q.get("insurer").toLowerCase()) === 0; })[0]; if (m) $("insurer").value = m; }
@@ -201,6 +204,7 @@
     if (lt.length < 15) { note(""); return; }
     var ty = detectType(lt);
     if (ty && ty !== TYPE) setType(ty, false);
+    if (!TYPE) { note("Couldn't tell what this is about – pick one of the options above."); return; }
     if (TYPE === "pay") {
       var amt = t.match(/(?:rs\.?|inr|₹)\s?([\d,]+(?:\.\d{1,2})?)/i); if (amt) fillIfEmpty("txnAmt", amt[1].replace(/,/g, ""));
       var ref = t.match(/\b(\d{12})\b/); if (ref) fillIfEmpty("txnRef", ref[1]);

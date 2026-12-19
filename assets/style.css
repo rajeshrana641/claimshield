@@ -160,3 +160,20 @@ nav a.nav-new{color:#7fe0c4;font-weight:600}
 nav{display:flex;width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:4px;margin:0 -4px}nav::-webkit-scrollbar{display:none}
 nav a{margin:0;padding:8px 10px;font-size:14px;border-radius:8px;background:rgba(255,255,255,.07)}}
 @media(max-width:600px){#result .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}#result .row .btn{width:100%;padding:12px 8px;font-size:15px;margin:0}#result .tabs{display:flex;overflow-x:auto;gap:6px}#result .tabs .tab{white-space:nowrap}}
+
+/* ---- ease-of-use pass (Dec 2026) ---- */
+.pickfirst{display:none;margin:8px 0 0}
+#checker.notype .pickfirst{display:block}
+#checker.notype>*:not(a):not(h2):not(#resumeNote):not(div:first-of-type):not(.types):not([data-next]):not(.pickfirst):not(#result){display:none!important}
+.choices.types{grid-template-columns:repeat(4,1fr)}
+a.src{display:inline-block;font-size:12.5px;line-height:1.4;padding:2px 9px;margin:2px 0 2px 6px;border-radius:999px;background:var(--accent);text-decoration:none;vertical-align:1px}
+a.src:hover{background:#d4eee6}
+details>summary{padding:6px 0;min-height:36px;display:flex;align-items:center}
+.pc-card summary{padding:13px 14px}
+@media(max-width:700px){
+.choices.types{grid-template-columns:1fr 1fr;gap:8px}
+.choices.types label{flex-direction:row;justify-content:flex-start;text-align:left;min-height:58px;padding:10px 12px;gap:10px;font-size:14px;line-height:1.25}
+.choices.types .ti{font-size:22px;flex:0 0 auto}
+a.src{padding:5px 11px;margin:3px 0 3px 8px;font-size:13px}
+nav a{padding:8px 11px}}
+@media(max-width:420px){nav{gap:3px}nav a{padding:10px 8px;font-size:13.5px}}

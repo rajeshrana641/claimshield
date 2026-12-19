@@ -3,7 +3,7 @@
    Pages: network first, saved copy when offline. Scripts/styles: saved copy first (versioned).
    The text reader (OCR) and PDF reader are saved the first time they're used.
    A shared letter is kept in this browser's cache only until the checker reads it, then deleted. */
-const VERSION = '24326f2193';
+const VERSION = '427a07ea12';
 const BASE = '/claimshield/';
 const CORE = [
  "/claimshield/reasons/pre-existing-disease/",
@@ -38,8 +38,8 @@ const CORE = [
  "/claimshield/privacy/",
  "/claimshield/about/",
  "/claimshield/",
- "/claimshield/assets/style.css?v=559fb051",
- "/claimshield/assets/app.js?v=2a63e3fc",
+ "/claimshield/assets/style.css?v=3b0d1856",
+ "/claimshield/assets/app.js?v=c16b6a9c",
  "/claimshield/assets/policy.js?v=669fa184",
  "/claimshield/assets/data.js?v=0ce816b2",
  "/claimshield/manifest.webmanifest",
