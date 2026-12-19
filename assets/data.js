@@ -1,18 +1,20 @@
-/* AtkaPaisa rule data. Every rule links to the source it was checked against (Dec 2026). */
+/* AtkaPaisa rule data. Every rule links to the source it was checked against (Dec 2026).
+   Official sources (regulator, law, government) are preferred; news links remain only where no official text is reachable. */
+window.CS_CHECKED = "2026-12-19";
 window.CS = window.CS || {};
 
 CS.SOURCES = {
   irdaiFaq: { t: "IRDAI – Health insurance FAQ (waiting periods, PED definition)", u: "https://irdai.gov.in/health-dept" },
-  moratorium: { t: "Business Today – IRDAI cuts PED waiting period to 3 years, moratorium to 60 months (Apr 2024)", u: "https://www.businesstoday.in/amp/personal-finance/insurance/story/irdai-reduces-pre-existing-disease-waiting-period-from-4-to-3-years-here-is-what-existing-policyholders-should-know-425325-2024-04-12" },
-  moratorium2: { t: "India TV – IRDAI master circular: claims after 60 months only rejectable for proven fraud", u: "https://www.indiatvnews.com/business/personal-finance/health-insurance-policy-irdai-mandates-additional-costs-for-insurers-on-late-health-claim-settlements-ombudsman-cancellation-charges-2024-06-14-936907" },
+  moratorium: { t: "IRDAI Master Circular on Health Insurance Business (29 May 2024, IRDAI/HLT/CIR/PRO/84/5/2024) – 60-month moratorium, 36-month PED limit", u: "https://irdai.gov.in/document-detail?documentId=4942918" },
+  moratorium2: { t: "IRDAI Master Circular on Health Insurance Business (29 May 2024) – after 60 months, only established fraud", u: "https://irdai.gov.in/document-detail?documentId=4942918" },
   lokSabhaRejection: { t: "Lok Sabha answer – rejections need PMC/CRC approval and must cite policy terms", u: "https://eparlib.sansad.in/bitstream/123456789/2989107/1/AU93_3riLi5.pdf" },
   lateIrdai: { t: "Moneylife – IRDA circular: delay from unavoidable circumstances shouldn't stop genuine claims", u: "https://www.moneylife.in/article/irda-asks-insurers-not-to-reject-claims-mechanically/19993.html" },
   lateSC: { t: "Deccan Herald – Supreme Court: claim can't be rejected for delay if the delay is explained", u: "https://www.deccanherald.com/india/insurer-cant-deny-claim-over-2028123" },
   noDocs2: { t: "Outlook Business – IRDAI: no claim shall be rejected for want of documents", u: "https://www.outlookbusiness.com/personal-finance/insurance/no-claim-shall-be-rejected-for-want-of-documents-this-is-what-it-means-for-you" },
   rajyaSabhaInterest: { t: "Rajya Sabha answer (Feb 2025) – interest at bank rate + 2% on delayed claims; ombudsman award penalty", u: "https://rsdebate.nic.in/bitstream/123456789/757783/1/PQ_267_04022025_U235_p352_p353.pdf" },
   thirtyDays: { t: "InsuranceDekho – penal interest if not settled within 30 days of last document", u: "https://www.insurancedekho.com/health-insurance/news/irdai-issues-new-health-insurance-guidelines-to-protect-the-policyholders-283" },
-  cashless: { t: "Business Today – IRDAI: cashless decision in 1 hour, discharge in 3 hours (May 2024)", u: "https://www.businesstoday.in/personal-finance/insurance/story/health-insurance-irdai-sets-3-hour-time-limit-for-insurers-to-clear-cashless-claims-details-here-431354-2024-05-29" },
-  noDocsRejection: { t: "Policybazaar news – IRDAI: don't reject health claims for want of documents", u: "https://policybazaar.com/health-insurance/general-info/news/dont-reject-claims-due-to-lack-of-documents-irdai-to-insurers" },
+  cashless: { t: "IRDAI Master Circular on Health Insurance Business (29 May 2024) – cashless decision in 1 hour, discharge in 3 hours", u: "https://irdai.gov.in/document-detail?documentId=4942918" },
+  noDocsRejection: { t: "IRDAI Master Circular on Health Insurance Business (29 May 2024) – no claim rejected for want of documents", u: "https://irdai.gov.in/document-detail?documentId=4942918" },
   proportionate: { t: "IRDAI circular (2020) on proportionate deduction – text via TaxGuru", u: "https://taxguru.in/?p=725992" },
   proportionate2: { t: "Business Standard – no proportionate deduction on pharmacy, implants, diagnostics, ICU", u: "https://business-standard.com/amp/article/economy-policy/soon-pay-less-and-get-better-health-cover-irdai-hints-at-new-changes-120031900053_1.html" },
   portability: { t: "IRDAI Policyholder site – portability: new insurer must credit waiting period", u: "https://policyholder.gov.in/portability-of-health-insurance" },
@@ -26,14 +28,14 @@ CS.SOURCES = {
   epfReasons: { t: "Outlook Money – Lok Sabha reply on common EPF claim rejection reasons", u: "https://www.outlookmoney.com/retirement/pension/epf-claim-settlement-why-epfo-rejects-the-claims-and-what-subscribers-can-do" },
   epfExit: { t: "Outlook Money – EPF rejection reasons; members can update exit date themselves", u: "https://www.outlookmoney.com/amp/story/news/reasons-for-epf-claim-rejections-heres-how-to-avoid-it" },
   epfStats: { t: "Business Today – 174 lakh of 796 lakh EPF claims rejected in 2024-25", u: "https://www.businesstoday.in/personal-finance/news/story/epfos-instant-pf-withdrawal-promise-has-a-catch-one-in-five-claims-still-gets-rejected-541466-2026-07-07" },
-  epfigms: { t: "RTI Wiki – file EPF grievances on EPFiGMS (epfigms.gov.in) with your UAN", u: "https://righttoinformation.wiki/complaints/epfo-grievance" },
+  epfigms: { t: "EPFiGMS – EPFO's official grievance portal (log in with your UAN)", u: "https://epfigms.gov.in/" },
   rbiTat: { t: "RBI circular – TAT and ₹100/day compensation for failed transactions", u: "https://rbi.org.in/Scripts/NotificationUser.aspx?Id=11693&Mode=0" },
   rbiIos: { t: "RBI – Integrated Ombudsman Scheme 2026 FAQ (cms.rbi.org.in, 90-day limit)", u: "https://rbi.org.in/Scripts/FAQDisplay.aspx?Id=153" },
   rbiIos2: { t: "Bank of America India – RB-IOS 2026 salient features (30 days, then 90 days)", u: "https://business.bofa.com/content/dam/flagship/in/en/regulatory-legal-and-policy-documents/Salient-features-and-Integrated-Ombudsman-Scheme-2026.pdf" },
   wages17: { t: "Code on Wages, 2019 (India Code) – s.17(2): wages on resignation/removal within two working days; s.45 claims", u: "https://www.indiacode.nic.in/bitstream/123456789/15793/1/aA2019-29.pdf" },
   wagesLL: { t: "LiveLaw – Two working days: Code on Wages and the employee's final settlement (in force 21 Nov 2025)", u: "https://www.livelaw.in/articles/two-working-days-code-wages-employee-final-settlement-552780" },
   wagesAll: { t: "PIB – Code on Wages: timely payment now applies to all employees irrespective of wage ceiling", u: "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/nov/doc20251123703501.pdf" },
-  wages45: { t: "Code on Wages s.45 – claim by the employee, compensation up to ten times, three-year limit", u: "https://future.indiankanoon.org/doc/138728918/" },
+  wages45: { t: "Code on Wages, 2019 (India Code) – s.45: claim by the employee, compensation up to ten times, three-year limit", u: "https://www.indiacode.nic.in/bitstream/123456789/15793/1/aA2019-29.pdf" },
   wagesParts: { t: "JSA (via ET) – which parts of the F&F count as 'wages' for the two-day rule", u: "https://www.jsalaw.com/?p=55692" },
   gratuity: { t: "Code on Social Security, 2020 (India Code) – ss.53–58: gratuity, 30-day payment, interest on delay", u: "https://www.indiacode.nic.in/bitstream/123456789/16823/1/aA2020-36.pdf" },
   gratuityLKS: { t: "Lakshmikumaran & Sridharan – gratuity under the Code on Social Security (5 years / 1 year fixed-term, ₹20 lakh ceiling)", u: "https://employmentlaw.lkslaw.com/gratuity-guide-2025" },

@@ -14,7 +14,12 @@
   var addDays = function (d, n) { return new Date(d.getTime() + n * DAY); };
   var monthsBetween = function (a, b) { return (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth()) - (b.getDate() < a.getDate() ? 1 : 0); };
   var rupees = function (n) { return "₹" + Math.round(n).toLocaleString("en-IN"); };
-  var src = function (k) { var s = S[k]; return s ? ' <a class="src" href="' + s.u + '" target="_blank" rel="noopener" title="' + esc(s.t) + '">source</a>' : ""; };
+  var OFFICIAL = /(\.gov\.in|\.nic\.in|rbi\.org\.in|cioins\.co\.in|sansad\.in)$/;
+  var src = function (k) {
+    var s = S[k]; if (!s) return "";
+    var off = OFFICIAL.test(new URL(s.u).hostname);
+    return ' <a class="src ' + (off ? "off" : "news") + '" href="' + s.u + '" target="_blank" rel="noopener" title="' + esc(s.t) + " – checked " + (window.CS_CHECKED || "") + '">' + (off ? "official source" : "source (news)") + "</a>";
+  };
 
   function track(path) {
     try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: path, title: path, event: true }); } catch (e) {}
@@ -37,6 +42,7 @@
     document.querySelectorAll("[data-type]").forEach(function (el) { el.hidden = el.getAttribute("data-type").split(" ").indexOf(TYPE) < 0; });
     var nx = document.querySelector('[data-next]'); if (nx && !keep && document.activeElement && document.activeElement.name === "ctype") setTimeout(function () { nx.scrollIntoView({ behavior: "smooth", block: "start" }); }, 80);
     $("result").hidden = true;
+    setOutcome(TYPE);
     showSpecific();
   }
   function init() {
@@ -329,6 +335,7 @@
     gather.unshift("Rejection letter, policy schedule + full wording, claim form copy");
     var level = score >= 4 ? "strong" : score >= 1 ? "fair" : "uphill";
     if (c.reason === "cashless") level = "fair";
+    if (c.reason === "delay" && c.daysSinceDocs !== null && c.daysSinceDocs <= 30) level = "wait";
     return { level: level, pts: pts, gather: gather, notes: notes };
   }
 
@@ -420,6 +427,7 @@
         "The claim was intimated " + d + " days ago. IRDAI's timeline is 15 days (45 days where investigation is required), with interest at bank rate + 2% from intimation for any delay.");
       else if (d !== null && d > 15) e.info("It's been " + d + " days. Without an investigation the limit is 15 days; with one, 45 days. Ask whether an investigation was started.", "lifeTimelines",
         "The claim was intimated " + d + " days ago, beyond IRDAI's 15-day timeline. Please confirm whether an investigation was initiated, and settle the claim with interest for the delay.");
+      else if (d !== null) { e.info("It's been " + d + " days. The insurer has 15 days (45 if it investigates), so it isn't late yet.", "lifeTimelines"); e.gather.push("Proof of the date you submitted the claim papers"); e.gather.unshift("Claim form copy, death certificate, policy document"); return e.done("wait"); }
       else e.info("IRDAI's timeline is 15 days from the claim papers (45 if investigated). Enter the date you submitted them to check.", "lifeTimelines");
       e.gather.push("Proof of the date you submitted the claim papers");
     } else {
@@ -428,6 +436,9 @@
     e.gather.unshift("Rejection letter, policy document, death certificate, claim form copy");
     if (c.clause !== "yes" && c.reason !== "l_delay") e.good("The letter doesn't quote the exact ground and clause. Ask for both in writing.", "sec45", 1);
     if (c.claimed && c.claimed > 5000000) e.notes.push("The claim is above ₹50 lakh, the Ombudsman's limit. After the insurer, the route is the consumer commission (e-Jagriti)." + src("ejagriti"));
+    /* past the 15-day limit but possibly under investigation, or a grace-period lapse: depends on the papers, not a lost cause */
+    if (c.reason === "l_delay" && c.daysSinceDocs !== null && c.daysSinceDocs > 15 && c.daysSinceDocs <= 45) return e.done("fair");
+    if (c.reason === "l_lapse") return e.done("fair");
     return e.done();
   }
 
@@ -449,7 +460,7 @@
       default: e.info("Read the exact rejection remark in the claim status on the member portal – it names the field that failed. Fix that field and file again.", "epfReasons");
     }
     e.gather.unshift("UAN, the rejection remark (claim status page), Aadhaar and bank details");
-    if (c.reason === "p_delay") return e.done(d !== null && d > 20 ? "strong" : "fair");
+    if (c.reason === "p_delay") return e.done(d !== null && d > 20 ? "strong" : d !== null && d <= 3 ? "wait" : "fair");
     return e.done(c.reason === "p_elig" ? "uphill" : "fix");
   }
 
@@ -463,11 +474,15 @@
       e.good(t[1] + " (due " + fmt(due) + "). " + (c.reversed ? "It came back " + late + " day(s) late" : "It's " + late + " day(s) late and still not back") + ", so RBI's rules entitle you to ₹100 a day: " + rupees(late * 100) + " so far.", "rbiTat", 5,
         "The transaction dated " + fmt(c.txn) + (c.amount ? " for " + rupees(c.amount) : "") + " failed. Under RBI's circular on TAT for failed transactions (DPSS.CO.PD No.629/02.01.014/2019-20), it should have been reversed by " + fmt(due) + ". " + (c.reversed ? "It was reversed only on " + fmt(c.reversed) : "It has still not been reversed") + ", a delay of " + late + " day(s). I request " + (c.reversed ? "" : "immediate reversal and ") + "compensation of ₹100 per day of delay (" + rupees(late * 100) + " so far).");
       e.info("Banks are supposed to credit this compensation on their own, without you asking. If it isn't there, complain.", "rbiTat");
+    } else if (c.reversed) {
+      e.info(t[1] + ". The money came back on " + fmt(c.reversed) + ", within the deadline (" + fmt(due) + "), so RBI's ₹100-a-day compensation does not apply.", "rbiTat");
+      return e.done("none");
     } else {
-      e.info(t[1] + ". Your deadline is " + fmt(due) + " – if the money isn't back by then, ₹100 a day compensation starts.", "rbiTat");
+      e.info(t[1] + ". Your deadline is " + fmt(due) + " – if the money isn't back by then, ₹100 a day compensation starts.", "rbiTat",
+        "The transaction dated " + fmt(c.txn) + (c.amount ? " for " + rupees(c.amount) : "") + " failed and the amount has not been credited back. Under RBI's circular on TAT for failed transactions it must be reversed by " + fmt(due) + ". Please reverse it by then; after that date compensation of ₹100 per day applies.");
     }
     e.gather.push("Bank statement or app screenshot of the debit, with the transaction reference (UTR/RRN)", "Complaint number from your bank");
-    return e.done(late > 0 ? "strong" : "fair");
+    return e.done(late > 0 ? "strong" : "wait");
   }
 
   function evalCredit(c) {
@@ -476,12 +491,13 @@
     var end = c.fixed || c.today, days = Math.floor((end - c.dispute) / DAY), late = days - 30;
     if (late > 0) e.good("Your dispute was filed " + days + " days ago. RBI says complaints must be resolved within 30 days, then ₹100 per day is payable: " + rupees(late * 100) + " so far.", "rbiCredit", 5,
       "I raised a dispute about incorrect credit information on " + fmt(c.dispute) + ". It was " + (c.fixed ? "corrected only on " + fmt(c.fixed) : "still not corrected") + ", " + late + " day(s) beyond the 30 days allowed under RBI's framework for compensation for delayed updation/rectification of credit information (RBI/2023-24/72). I request " + (c.fixed ? "" : "immediate correction and ") + "compensation of ₹100 per calendar day of delay (" + rupees(late * 100) + " so far).");
+    else if (c.fixed) { e.info("Your report was corrected on " + fmt(c.fixed) + ", " + days + " day(s) after the dispute – within RBI's 30-day limit, so no compensation is due.", "rbiCredit"); return e.done("none"); }
     else e.info("It's been " + days + " days since your dispute. The 30-day limit ends on " + fmt(addDays(c.dispute, 30)) + "; after that, compensation of ₹100 a day applies.", "rbiCredit",
       "I raised a dispute on " + fmt(c.dispute) + ". Please correct the record within the 30 days allowed under RBI's framework (RBI/2023-24/72).");
     e.info("Both CIBIL and the lender owe their share – the bureau's own page confirms the ₹100/day rule.", "cibilComp");
     if (c.reason === "c_notmine") e.info("For a loan that isn't yours, also ask the lender in writing for the KYC documents used to open it.", null);
     e.gather.push("Your credit report with the wrong entry marked", "Loan closure letter / NOC or payment proof", "Dispute ID from the bureau");
-    return e.done(late > 0 ? "strong" : "fair");
+    return e.done(late > 0 ? "strong" : "wait");
   }
 
   /* ---------- salary / F&F after leaving a job ---------- */
@@ -508,17 +524,19 @@
       var gl = Math.floor((end - c.due) / DAY);
       if (gl > 0) e.good("Gratuity must be paid within 30 days of becoming payable (by " + fmt(c.due) + "). It's " + gl + " day(s) late" + (c.paidOn ? "" : " and still unpaid") + ", so simple interest is owed for the delay.", "gratuity", 5,
         "My employment ended on " + fmt(c.lastDay) + " after " + (yrs !== null ? yrs + " years of " : "") + "continuous service. Under sections 53 and 56 of the Code on Social Security, 2020, gratuity was payable within 30 days, i.e. by " + fmt(c.due) + ". It " + (c.paidOn ? "was paid only on " + fmt(c.paidOn) : "has still not been paid") + ", a delay of " + gl + " day(s). I request " + (c.paidOn ? "" : "immediate payment of the gratuity and ") + "simple interest for the delay as the Code provides.");
+      else if (c.paidOn) { e.info("Your gratuity was paid on " + fmt(c.paidOn) + ", within the 30 days allowed (by " + fmt(c.due) + "), so no interest for delay is due. If the amount looks short, check it against the estimate.", "gratuity"); if (est) e.info("Rough estimate for comparison: " + rupees(est) + " (15 days' wages × " + full + " completed years).", "gratuityLKS"); return e.done("none"); }
       else e.info("The employer has 30 days from your exit to pay gratuity – until " + fmt(c.due) + ". After that, interest is due.", "gratuity", "Please pay my gratuity by " + fmt(c.due) + ", within the 30 days the Code on Social Security, 2020 allows.");
       if (est) e.info("Rough estimate: 15 days' wages for each completed year (a part-year over six months counts) = " + rupees(c.basic) + " × 15 ÷ 26 × " + full + " = " + rupees(est) + (est >= 2000000 ? " (capped at ₹20 lakh)" : "") + ". The new codes count more of your pay as wages, so the real figure can be higher.", "gratuityLKS",
         "By my calculation the gratuity payable is about " + rupees(est) + " (15 days' wages × " + full + " completed years).");
       e.gather.push("Appointment letter and relieving letter (your dates of service)", "Last 3 pay slips (basic + DA)", "Your written request for gratuity (email is fine)");
-      return e.done(gl > 0 ? "strong" : "fair");
+      return e.done(gl > 0 ? "strong" : "wait");
     }
     c.due = addWorkdays(c.lastDay, 2);
     var late = Math.floor((end - c.due) / DAY);
     if (c.lastDay < WAGE_CODE_START) e.info("You left before 21 Nov 2025, when the two-day rule started. Older exits fall under the old law, so the deadline is less clear – the claim route below still works.", "wagesLL");
     else if (late > 0) e.good("Since 21 Nov 2025, wages due when you resign or are removed must be paid within two working days (section 17(2), Code on Wages). Yours were due by about " + fmt(c.due) + " – " + late + " day(s) late" + (c.paidOn ? "" : " and still unpaid") + ".", "wagesLL", 5,
       "My last working day was " + fmt(c.lastDay) + ". Under section 17(2) of the Code on Wages, 2019 (in force from 21 November 2025), the wages payable on resignation had to be paid within two working days, i.e. by " + fmt(c.due) + ". " + (c.paidOn ? "They were paid only on " + fmt(c.paidOn) : "They have still not been paid") + ", " + late + " day(s) late.");
+    else if (c.paidOn && c.reason !== "j_short") { e.info("Your final wages were paid on " + fmt(c.paidOn) + ", within two working days of your last day (by " + fmt(c.due) + "), so they weren't late. If something is missing from the amount, pick \"F&F paid, but less / unexplained deductions\" instead.", "wagesLL"); return e.done("none"); }
     else e.info("Your wages are due within two working days of your last day – about " + fmt(c.due) + ".", "wagesLL", "Please pay my final wages by " + fmt(c.due) + ", within the two working days required by section 17(2) of the Code on Wages, 2019.");
     e.info("This applies to every employee, whatever the salary or designation – not only to workers.", "wagesAll");
     e.info("If it isn't paid, you can file a claim yourself before the authority under section 45. It can order compensation of up to ten times the amount, and you have three years to file.", "wages45",
@@ -529,7 +547,8 @@
     if (c.dues) e.notes.push("Amount you say is owed: " + rupees(c.dues) + ". Keep proof of how you worked it out (offer letter, last pay slips, leave balance).");
     e.gather.push("Resignation acceptance / relieving letter showing your last working day", "Offer letter and last 3 pay slips", "Leave balance and any F&F statement HR sent", "Emails asking HR for the payment");
     if (c.lastDay < WAGE_CODE_START) return e.done("fair");
-    return e.done(late > 0 ? "strong" : "fair");
+    if (c.reason === "j_short") return e.done(late > 0 ? "strong" : "fair");
+    return e.done(late > 0 ? "strong" : "wait");
   }
 
   /* ---------- loan closed: papers, NOC, recovery ---------- */
@@ -562,13 +581,14 @@
     var end = c.docsGot || c.today, late = Math.floor((end - c.due) / DAY);
     if (late > 0) e.good("Lenders must return all original property papers and remove the charge within 30 days of full repayment" + (extra ? " (60 days if papers were lost and duplicates are needed)" : "") + " – here by " + fmt(c.due) + ". It's " + late + " day(s) late, so RBI's rule makes the lender pay ₹5,000 a day for its delay: " + rupees(late * 5000) + " so far.", "rbiDocs", 5,
       "I fully repaid the loan on " + fmt(c.closed) + ". Under RBI's circular DoR.MCS.REC.38/01.01.001/2023-24 dated 13 September 2023, the original documents had to be released and the charge removed within 30 days" + (extra ? " (plus 30 days where duplicates are needed)" : "") + ", i.e. by " + fmt(c.due) + ". " + (c.docsGot ? "They were released only on " + fmt(c.docsGot) : "They have still not been released") + ", " + late + " day(s) late. I request " + (c.docsGot ? "" : "immediate release and ") + "compensation of ₹5,000 for each day of delay (" + rupees(late * 5000) + " so far), and the reasons for the delay in writing.");
+    else if (c.docsGot) { e.info("Your papers were returned on " + fmt(c.docsGot) + ", within the deadline (" + fmt(c.due) + "), so RBI's ₹5,000-a-day compensation doesn't apply. Check that the charge is removed from the property / RC and that your credit report shows the loan closed.", "rbiDocs"); return e.done("none"); }
     else e.info("Your papers are due by " + fmt(c.due) + " (30 days after repayment" + (extra ? ", plus 30 days for duplicates" : "") + "). After that, the lender owes ₹5,000 a day for any delay it causes.", "rbiDocs",
       "I fully repaid the loan on " + fmt(c.closed) + ". Please release all original documents and remove the charge by " + fmt(c.due) + ", as RBI's circular of 13 September 2023 requires.");
     if (c.loanKind === "vehicle") e.info("For a vehicle loan, ask for the NOC and Form 35 so the RTO can remove the hypothecation from your RC.", null);
     if (extra) e.info("If the papers were lost or damaged, the lender must help you get duplicate or certified copies and bear the cost, in addition to the compensation.", "rbiDocs");
     e.info("The compensation is for delay caused by the lender. You can collect the papers from the branch where the loan was serviced or another office that holds them.", "rbiDocs");
     e.gather.push("Closure / foreclosure letter or final payment receipt", "Loan sanction letter (it states where and when papers are returned)", "Loan account statement showing nil balance");
-    return e.done(late > 0 ? "strong" : "fair");
+    return e.done(late > 0 ? "strong" : "wait");
   }
 
   function evaluate(c) {
@@ -684,6 +704,34 @@
     a.download = name; document.body.appendChild(a); a.click(); a.remove();
   }
 
+  /* ---------- input checks: impossible or contradictory answers ---------- */
+  var LBL = { first: "policy start date", admission: "admission date", decided: "rejection letter date", lastDoc: "date you sent the last document", event: "date of death", polLife: "policy issue / revival date",
+    filed: "date you filed the claim", txn: "transaction date", reversed: "date the money came back", lastDay: "last working day", paidOn: "date you were paid",
+    closed: "date you repaid the loan", docsGot: "date you got the papers back", dispute: "date you raised the dispute", fixed: "date it was corrected" };
+  function validate(c) {
+    var err = [], d = c.dates || {};
+    Object.keys(d).forEach(function (k) {
+      var x = d[k]; if (!x) return;
+      if (x > c.today) err.push("The " + LBL[k] + " (" + fmt(x) + ") is in the future.");
+      else if (x.getFullYear() < 1950) err.push("The " + LBL[k] + " (" + fmt(x) + ") looks wrong – please check the year.");
+    });
+    var before = function (a, b, msg) { if (d[a] && d[b] && d[b] < d[a]) err.push(msg.replace("%a", fmt(d[a])).replace("%b", fmt(d[b]))); };
+    before("txn", "reversed", "The money can't come back (%b) before the transaction (%a).");
+    before("lastDay", "paidOn", "You were paid (%b) before your last working day (%a). If you were paid in advance, leave the payment date empty.");
+    before("closed", "docsGot", "You got the papers back (%b) before you repaid the loan (%a).");
+    before("dispute", "fixed", "It was corrected (%b) before you raised the dispute (%a).");
+    before("admission", "decided", "The rejection letter (%b) is dated before the admission (%a).");
+    before("first", "admission", "The admission (%b) is before the policy started (%a). Treatment before the policy began isn't covered – check the dates.");
+    before("polLife", "event", "The date of death (%b) is before the policy started (%a) – check the dates.");
+    if (c.amount !== null && c.amount <= 0) err.push("The amount must be more than zero.");
+    if (c.claimed !== null && c.claimed <= 0) err.push("The amount claimed must be more than zero.");
+    if (c.claimed && c.paid !== null && c.paid > c.claimed) err.push("The amount paid (" + rupees(c.paid) + ") is more than the amount claimed (" + rupees(c.claimed) + ").");
+    if (c.years !== null && (c.years < 0 || c.years > 60)) err.push("Years of service should be between 0 and 60.");
+    if (c.basic !== null && c.basic < 0) err.push("Monthly basic pay can't be negative.");
+    if (c.eligibleRent !== null && c.eligibleRent < 0 || c.actualRent !== null && c.actualRent < 0) err.push("Room rent can't be negative.");
+    return err;
+  }
+
   /* ---------- run ---------- */
   function collect() {
     var today = new Date(); today.setHours(0, 0, 0, 0);
@@ -708,7 +756,13 @@
       deductOnExcluded: radio("deductOnExcluded"), eligibleRent: num("eligibleRent"), actualRent: num("actualRent"),
       consumablesCover: radio("consumablesCover"), paidSelf: radio("paidSelf"),
       name: val("yName"), address: val("yAddress"), contact: val("yContact"), policy: val("policyNo"), claim: val("claimNo"),
-      patient: val("patient"), hospital: val("hospital")
+      patient: val("patient"), hospital: val("hospital"),
+      dates: TYPE === "life" ? { polLife: pol, event: ev, lastDoc: last, decided: dec }
+        : TYPE === "health" ? { first: first, admission: adm, decided: dec, lastDoc: last }
+        : TYPE === "pf" ? { filed: last } : TYPE === "pay" ? { txn: parseDate("txnDate"), reversed: parseDate("revDate") }
+        : TYPE === "job" ? { lastDay: parseDate("lastDay"), paidOn: parseDate("paidDate") }
+        : TYPE === "loan" ? { closed: parseDate("closeDate"), docsGot: parseDate("docsDate") }
+        : TYPE === "credit" ? { dispute: parseDate("dispDate"), fixed: parseDate("fixDate") } : {}
     };
   }
 
@@ -724,15 +778,32 @@
   var LABEL = { strong: ["Strong case", "The rules are on your side. Send the letter below – most people never do."],
     fair: ["Worth fighting", "You have real arguments. The outcome will depend on your documents, so gather them first."],
     fix: ["Fixable", "This is usually a details problem, not a final no. Fix it and file again – the steps are below."],
-    uphill: ["Uphill", "The rules lean towards the insurer here. You can still ask for the clause and evidence – it costs nothing and sometimes changes the answer."] };
+    uphill: ["Uphill", "The rules lean the other way here. You can still ask for the reason and evidence in writing – it costs nothing and sometimes changes the answer."],
+    wait: ["Not due yet", "The deadline hasn't passed. Note the date below – if it slips, come back and your letter will be ready."],
+    none: ["Nothing owed", "From the dates you entered, the rule was followed, so no compensation is due. If something else went wrong, pick that problem instead."] };
 
   function run() {
     var c = collect();
     if (!c.reason) { $("reason").focus(); return; }
+    var errs = validate(c);
+    if (errs.length) {
+      $("result").innerHTML = '<div class="verdict v-check"><div class="vt">Please check your answers</div><p>Some dates or numbers can\'t be right, so we haven\'t worked anything out yet.</p></div><ul class="pts">' + errs.map(function (x) { return '<li class="no">' + esc(x) + "</li>"; }).join("") + "</ul>";
+      $("result").hidden = false; $("outcome").hidden = true;
+      track("cs-input-error/" + c.type);
+      $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
     var ev = evaluate(c), L = letters(c, ev), tl = timeline(c);
     var h = '<div class="verdict v-' + ev.level + '"><div class="vt">' + LABEL[ev.level][0] + '</div><p>' + LABEL[ev.level][1] + '</p></div>';
     h += '<h3>Why</h3><ul class="pts">' + ev.pts.map(function (p) { return '<li class="' + (p.ok === true ? "ok" : p.ok === false ? "no" : "info") + '">' + p.t + (p.s ? src(p.s) : "") + "</li>"; }).join("") + "</ul>";
     if (ev.notes.length) h += '<div class="warn">' + ev.notes.join("<br><br>") + "</div>";
+    if (ev.level === "none") {
+      h += reportBox(c);
+      $("result").innerHTML = h; $("result").hidden = false; $("outcome").hidden = true; bindReport(c);
+      track("cs-check/" + c.type + "/" + c.reason + "/none");
+      $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
     var VP = "https://visaphotobooth.com/";
     var itemTool = function (g) {
       if (/aadhaar|pan\b|bank statement|passbook|cheque|credit report|statement or app screenshot|account statement/i.test(g)) return ["redact-document/", "Hide account / Aadhaar numbers first"];
@@ -752,7 +823,8 @@
     h += '<div class="row"><button class="btn" type="button" id="shareBtn">Share / send</button><button class="btn ghost" type="button" id="copyBtn">Copy</button><button class="btn ghost" type="button" id="dlBtn">Download .txt</button><button class="btn ghost" type="button" id="printBtn">Print / save PDF</button></div>';
     h += '<p class="attach-nudge">📎 <b>Attaching documents to this complaint?</b> Portals and emails often limit file size. <a class="item-tool" href="' + VP + 'merge-pdf/" target="_blank" rel="noopener" data-h="letter-merge-pdf/">Combine them into one PDF</a> · <a class="item-tool" href="' + VP + 'compress-pdf/" target="_blank" rel="noopener" data-h="letter-compress-pdf/">shrink it</a> – free, on your device.</p>';
     h += '<p class="muted small">Where to send: ' + WHERE[c.type === "life" ? "health" : c.type] + "</p>";
-    $("result").innerHTML = h; $("result").hidden = false; $("outcome").hidden = false;
+    h += reportBox(c);
+    $("result").innerHTML = h; $("result").hidden = false; $("outcome").hidden = false; setOutcome(c.type); bindReport(c);
     document.querySelectorAll("#result .hl-btn, #result .item-tool").forEach(function (l) { l.addEventListener("click", function () { track("cs-to-vpb/" + l.getAttribute("data-h").replace(/\//g, "")); }); });
 
     var cur = 0, out = $("letterOut"); out.value = L[0][1];
@@ -779,13 +851,47 @@
     setTimeout(installBar, 4000);
   }
 
+  /* ---------- report wrong information (anonymous: rule + issue only) ---------- */
+  function reportBox(c) {
+    return '<details class="report"><summary>Something here wrong or out of date? Tell us</summary><p class="small muted">Only the problem type and what\'s wrong are counted – nothing you typed. We re-check the rule against the official source.</p>' +
+      '<select id="rIssue"><option value="">What\'s wrong?</option><option value="rule-changed">A rule or deadline has changed</option><option value="wrong-amount">The amount or days look wrong</option><option value="bad-link">A source link is broken</option><option value="wrong-advice">The advice doesn\'t fit my case</option><option value="letter">Problem with the letter</option></select> ' +
+      '<button class="btn ghost" type="button" id="rSend">Send</button><span class="hint" id="rNote"></span></details>';
+  }
+  function bindReport(c) {
+    var b = $("rSend"); if (!b) return;
+    b.onclick = function () {
+      var i = val("rIssue"); if (!i) { $("rNote").textContent = " Pick one first."; return; }
+      track("cs-report/" + c.type + "/" + c.reason + "/" + i); b.disabled = true; $("rNote").textContent = " Thank you – we'll re-check this rule.";
+    };
+  }
+
+  /* ---------- outcome form: stages that fit the problem ---------- */
+  var STAGES = {
+    insurance: [["insurer", "Insurer replied"], ["bima-bharosa", "After Bima Bharosa"], ["ombudsman", "Insurance Ombudsman decided"], ["court", "Consumer commission"]],
+    pf: [["epfo", "EPFO settled / replied"], ["refiled", "Filed the claim again"], ["epfigms", "After EPFiGMS grievance"], ["cpgrams", "After CPGRAMS"]],
+    bank: [["bank", "Bank / lender replied"], ["rbi-ombudsman", "RBI Ombudsman decided"], ["court", "Consumer commission"]],
+    credit: [["bureau", "Credit bureau corrected / replied"], ["lender", "Lender replied"], ["rbi-ombudsman", "RBI Ombudsman decided"]],
+    job: [["employer", "Employer replied / paid"], ["labour", "Labour authority / controlling authority"], ["court", "Court / tribunal"]]
+  };
+  var RESULTS = [["paid-full", "Paid / fixed in full"], ["paid-part", "Partly paid / fixed"], ["still-rejected", "Still refused"], ["no-reply", "No reply"]];
+  var OTEXT = { insurance: "the insurer, Bima Bharosa or the Ombudsman", pf: "EPFO", bank: "the bank, lender or RBI Ombudsman", credit: "the bureau, lender or RBI Ombudsman", job: "your employer or the labour authority" };
+  function stageKey(t) { return t === "health" || t === "life" ? "insurance" : t === "pay" || t === "loan" ? "bank" : STAGES[t] ? t : "insurance"; }
+  function setOutcome(t) {
+    var k = stageKey(t), st = $("oStage"), rs = $("oResult"); if (!st || !rs) return;
+    fill(st, STAGES[k].concat([["gave-up", "I stopped pursuing it"]]));
+    fill(rs, RESULTS);
+    var p = $("oIntro"); if (p) p.textContent = "Come back when you hear from " + OTEXT[k] + ". Your report (just the organisation, problem, stage and result) builds the only public table of how these disputes end.";
+    $("oNote").textContent = ""; $("outcomeBtn").disabled = false;
+  }
+
   /* ---------- save on device + outcome ---------- */
   var KEY = "atkapaisa-case";
   function save(c, level) {
     try {
       var keep = {}; document.querySelectorAll("#checker input, #checker select, #checker textarea").forEach(function (e) {
-        if (!e.id || e.type === "file" || e.id === "letterText") return;
-        if (e.type === "radio") { if (e.checked) keep["r:" + e.name] = e.value; } else keep[e.id] = e.value;
+        if (e.type === "radio") { if (e.checked && e.name !== "ctype") keep["r:" + e.name] = e.value; return; }
+        if (!e.id || e.type === "file" || e.id === "letterText" || /^(rIssue|oStage|oResult)$/.test(e.id)) return;
+        keep[e.id] = e.value;
       });
       localStorage.setItem(KEY, JSON.stringify({ v: keep, type: c.type, level: level, reason: c.reason, insurer: c.insurer, saved: Date.now() }));
     } catch (e) {}
@@ -805,7 +911,7 @@
     if (!stage || !res) { $("oNote").textContent = "Pick both options first."; return; }
     var c = collect();
     track("cs-outcome/" + c.type + "/" + slug(c.insurer || c.bank || c.lender || "na") + "/" + c.reason + "/" + stage + "/" + res);
-    $("oNote").textContent = "Thank you. Only these four words were counted – insurer, reason, stage and result – with no name, number or document. Once enough people report, the results appear on the Outcomes page.";
+    $("oNote").textContent = "Thank you. Only four words were counted – organisation, problem, stage and result – with no name, number or document. Once enough people report, the results appear on the Outcomes page.";
     $("outcomeBtn").disabled = true;
   }
 
@@ -856,5 +962,6 @@
     }
   }
 
+  window.AtkaPaisa = { evaluate: evaluate, validate: validate, letters: letters, timeline: timeline, collect: collect };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

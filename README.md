@@ -9,4 +9,13 @@ Free self-help checker for rejected or underpaid health insurance claims in Indi
 
 Live: https://atkapaisa.com/
 
-Not legal or medical advice. Rules checked 2026-12-18.
+## Tests
+
+Every calculation (₹100/day refunds, ₹5,000/day loan papers, F&F two working days, gratuity, Section 45, EPF and IRDAI timelines), the input checks, the outcome form and saved answers are covered by automated tests that run on GitHub on every push.
+
+```
+cd tests && npm install && npm test   # run the tests
+python3 tests/stamp.py                # after editing assets: update ?v= versions + offline cache
+```
+
+Not legal or medical advice. Rules checked 2026-12-19.

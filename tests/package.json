@@ -1,0 +1,7 @@
+{
+  "name": "atkapaisa-tests",
+  "private": true,
+  "description": "Automated checks for every AtkaPaisa calculation (run: npm test)",
+  "scripts": { "test": "node --test" },
+  "devDependencies": { "jsdom": "^25.0.1" }
+}
