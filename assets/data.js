@@ -66,6 +66,9 @@ CS.SOURCES = {
   dgcaDowngrade: { t: "Lokmat (PTI) – DGCA: involuntary downgrade refund 75% domestic; 30% / 50% / 75% international by distance, including taxes", u: "https://english.lokmat.com/international/dgca-amends-rules-airlines-to-reimburse-up-to-75-of-ticket-cost-if-downgraded-involuntarily/" },
   dgcaRefund: { t: "SCC Online – DGCA CAR Part II (24 Feb 2026, in force 26 Mar 2026): card refunds in 7 days, cash immediately, agent bookings in 14 working days, no credit shell by default, taxes always refundable", u: "https://www.scconline.com/blog/post/2026/02/27/dgca-new-airline-ticket-refund-rules-2026/" },
   dgcaRefund2: { t: "Business Standard – DGCA refund rules 2026: refund process within 14 working days, 48-hour look-in", u: "https://www.business-standard.com/industry/aviation/dgca-air-ticket-cancellation-flyers-ticket-prices-126022600781_1.html" },
+  indigoDgca: { t: "Legal Service India – DGCA reiterated ₹5,000–₹10,000 compensation after IndiGo's December 2025 cancellations", u: "https://www.legalserviceindia.com/Legal-Articles/?p=35677" },
+  irctcAuto: { t: "PSU Connect – money debited but ticket not booked: IRCTC starts the automatic refund the following day", u: "https://www.psuconnect.in/railway-news/indian-railways-refund-of-cancelled-tickets" },
+  irctcFail: { t: "Upstox – IRCTC: you are charged only for booked tickets; check Failed Transaction History (Nov 2026)", u: "https://upstox.com/news/personal-finance/latest-updates/money-deducted-but-tatkal-ticket-not-booked-on-rail-one-app-know-the-2-refund-scenarios/article-203294/" },
   airsewa: { t: "AirSewa – Ministry of Civil Aviation's official passenger grievance portal and app", u: "https://airsewa.gov.in/" },
   /* forgotten / unclaimed money */
   udgamFaq: { t: "RBI – UDGAM portal FAQ: search inputs, UDRN, claim settled by the bank", u: "https://rbi.org.in/Scripts/FAQDisplay.aspx?Id=166" },

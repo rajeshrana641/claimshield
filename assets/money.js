@@ -287,6 +287,7 @@
     document.querySelectorAll('#finder input[name="mfWho"]').forEach(function (r) { r.addEventListener("change", function () { var lk = document.querySelector('#finder input[name="mfAsset"][value="locker"]'); if (lk) { lk.closest("label").hidden = r.value !== "late"; if (r.value !== "late") lk.checked = false; } }); });
     var q = new URLSearchParams(location.search);
     if (q.get("who")) { var r = document.querySelector('#finder input[name="mfWho"][value="' + q.get("who").replace(/[^a-z]/g, "") + '"]'); if (r) r.checked = true; }
+    (q.get("asset") || "").split(",").forEach(function (v) { var c = document.querySelector('#finder input[name="mfAsset"][value="' + v.replace(/[^a-z]/g, "") + '"]'); if (c) { c.checked = true; c.dispatchEvent(new Event("change")); } });
     show(0);
   }
   window.AtkaPaisaMoney = { plan: plan, answers: answers, render: render, timeline: timeline, ASSETS: ASSETS };

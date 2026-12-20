@@ -13,6 +13,36 @@
     ["won", "Resolved – paid or fixed"],
     ["closed", "Closed / stopped"]
   ];
+  /* "How did it end?" – asked on the case card once something has happened. Only four words are counted:
+     problem type, organisation (never names, PNRs or numbers), stage and result. */
+  var STAGES = {
+    insurance: [["insurer", "Insurer replied"], ["bima-bharosa", "After Bima Bharosa"], ["ombudsman", "Insurance Ombudsman decided"], ["court", "Consumer commission"]],
+    pf: [["epfo", "EPFO settled / replied"], ["refiled", "Filed the claim again"], ["epfigms", "After EPFiGMS grievance"]],
+    bank: [["bank", "Bank / lender replied"], ["rbi-ombudsman", "RBI Ombudsman decided"], ["court", "Consumer commission"]],
+    credit: [["bureau", "Credit bureau corrected / replied"], ["lender", "Lender replied"], ["rbi-ombudsman", "RBI Ombudsman decided"]],
+    job: [["employer", "Employer replied / paid"], ["labour", "Labour authority"], ["court", "Court / tribunal"]],
+    train: [["irctc", "IRCTC refunded / replied"], ["railmadad", "After Rail Madad"], ["court", "Consumer commission"]],
+    flight: [["airline", "Airline paid / replied"], ["airsewa", "After AirSewa"], ["court", "Consumer commission"]],
+    money: [["found-paid", "Found it – claim paid"], ["found-pending", "Found it – claim pending"], ["not-found", "Nothing found"]]
+  };
+  var RESULTS = [["paid-full", "Paid / fixed in full"], ["paid-part", "Partly paid / fixed"], ["still-rejected", "Still refused"], ["no-reply", "No reply"]];
+  function stageKey(t) { return t === "health" || t === "life" ? "insurance" : t === "pay" || t === "loan" ? "bank" : STAGES[t] ? t : "insurance"; }
+  function slug(x) { return String(x || "na").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "na"; }
+  /* organisation only – the first part of "who", and only where that part is an organisation's name */
+  function org(c) { return ["health", "life", "pay", "loan", "credit", "flight", "pf"].indexOf(c.type) >= 0 && c.who ? slug(c.who.split(" · ")[0]) : "na"; }
+  function askOutcome(c) {
+    if (c.reported) return false;
+    var n = next(c);
+    return c.status === "won" || c.status === "closed" || c.status === "replied" || c.status === "escalated" || !!(n && n.over);
+  }
+  function outcomeBox(c) {
+    if (!askOutcome(c)) return "";
+    var k = stageKey(c.type), money = c.type === "money";
+    return '<div class="cs-out"><b>How did it end?</b> <span class="small muted">Two taps, anonymous – it builds the public table of what actually works.</span>' +
+      '<div class="row"><select class="cs-ostage" aria-label="Where are you now"><option value="">' + (money ? "What happened?" : "Where are you now?") + "</option>" + STAGES[k].concat(money ? [] : [["gave-up", "I stopped pursuing it"]]).map(function (x) { return '<option value="' + x[0] + '">' + x[1] + "</option>"; }).join("") + "</select>" +
+      (money ? "" : '<select class="cs-oresult" aria-label="Result"><option value="">Result?</option>' + RESULTS.map(function (x) { return '<option value="' + x[0] + '">' + x[1] + "</option>"; }).join("") + "</select>") +
+      '<button type="button" class="btn ghost cs-osend">Report</button></div><p class="small cs-onote" aria-live="polite"></p></div>';
+  }
   var LEVEL = { strong: "Strong case", fair: "Fair chance", fix: "Fixable", uphill: "Uphill", wait: "Not due yet", none: "Nothing owed" };
   function track(p) { try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: p, title: p, event: true }); } catch (e) {} }
   /* saved data can be old, partial or damaged (other tabs, backups, browser tools): keep what's usable, never crash */
@@ -23,6 +53,7 @@
     c.created = isFinite(+c.created) && +c.created > 0 ? +c.created : now; c.updated = isFinite(+c.updated) && +c.updated > 0 ? +c.updated : c.created;
     c.status = STATUS.some(function (x) { return x[0] === c.status; }) ? c.status : "notsent";
     c.note = typeof c.note === "string" ? c.note : "";
+    c.reported = typeof c.reported === "string" ? c.reported : "";
     c.tl = (Array.isArray(c.tl) ? c.tl : []).filter(function (x) { return x && typeof x.d === "string" && parse(x.d); }).map(function (x) { return { d: x.d, t: String(x.t || ""), from: x.from }; });
     return c;
   }
@@ -60,7 +91,7 @@
         (n.over ? '<p class="small">All the dates for this case have passed. If you still have no answer, escalate now – <a href="/reply-check/?case=' + esc(c.id) + '">check what to do next</a>.</p>' : "");
       return '<article class="cs-card" data-id="' + esc(c.id) + '">' +
         '<div class="cs-head"><h2>' + esc(c.title) + "</h2>" + (c.level && LEVEL[c.level] ? '<span class="cs-lvl v-' + esc(c.level) + '">' + LEVEL[c.level] + "</span>" : "") + "</div>" +
-        (c.who ? '<p class="muted">' + esc(c.who) + "</p>" : "") + when +
+        (c.who ? '<p class="muted">' + esc(c.who) + "</p>" : "") + when + outcomeBox(c) +
         '<label class="small">Where things stand<select class="cs-status">' + STATUS.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === c.status ? " selected" : "") + ">" + s[1] + "</option>"; }).join("") + "</select></label>" +
         '<label class="small">My notes (complaint numbers, who I spoke to)<textarea class="cs-note" rows="2" maxlength="2000">' + esc(c.note || "") + "</textarea></label>" +
         '<div class="row"><button type="button" class="btn ghost cs-open">' + (c.type === "money" ? "Open my money plan" : "Open in checker") + '</button><a class="btn ghost" href="/reply-check/?case=' + esc(c.id) + '">They replied – check it</a><button type="button" class="linkbtn cs-del">Delete</button></div>' +
@@ -81,6 +112,15 @@
         if (c.type === "money") { location.href = "/forgotten-money/"; return; }
         try { localStorage.setItem(KEY, JSON.stringify({ v: c.v || {}, type: c.type, level: c.level, reason: c.reason, saved: Date.now() })); } catch (e) {}
         location.href = "/#check";
+      });
+      var os = el.querySelector(".cs-osend");
+      if (os) os.addEventListener("click", function () {
+        var c = load().filter(function (x) { return x.id === id; })[0]; if (!c) return;
+        var st = el.querySelector(".cs-ostage").value, rsEl = el.querySelector(".cs-oresult"), rs = rsEl ? rsEl.value : "na";
+        if (!st || !rs) { el.querySelector(".cs-onote").textContent = "Pick " + (rsEl ? "both options" : "one option") + " first."; return; }
+        track("cs-outcome/" + c.type + "/" + org(c) + "/" + slug(c.reason || "na") + "/" + st + "/" + rs);
+        update(id, function (x) { x.reported = st + "/" + rs; });
+        el.querySelector(".cs-out").innerHTML = '<p class="small">Thank you – counted anonymously (problem, organisation, stage, result). See the <a href="/outcomes/">Outcomes</a> page.</p>';
       });
       el.querySelector(".cs-del").addEventListener("click", function () {
         if (!confirm("Delete this case from this phone? This can't be undone.")) return;
@@ -142,6 +182,6 @@
   window.addEventListener("pageshow", function (e) { if (e.persisted && $("casesList")) render(); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden && $("casesList")) render(); });
   window.addEventListener("storage", function (e) { if (e.key === CASES && $("casesList")) render(); });
-  window.AtkaPaisaCases = { next: next, ics: ics, load: load, STATUS: STATUS };
+  window.AtkaPaisaCases = { org: org, askOutcome: askOutcome, next: next, ics: ics, load: load, STATUS: STATUS };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

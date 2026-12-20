@@ -148,3 +148,61 @@ test("VisaPhotoBooth nudges: claim papers row and per-document tools, opening in
   links[0].click();
   assert.ok(w.goatcounter.events.some((e) => /^mf-to-vpb\//.test(e)));
 });
+
+function casesPage(list) {
+  const html = read("cases/index.html").replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
+  const dom = new JSDOM(html, { runScripts: "outside-only", url: "https://atkapaisa.com/cases/" });
+  const w = dom.window;
+  w.goatcounter = { events: [], count(e) { this.events.push(e.path); } };
+  w.localStorage.setItem("atkapaisa-cases", JSON.stringify(list));
+  w.eval(read("assets/cases.js"));
+  if (w.document.readyState === "loading") w.document.dispatchEvent(new w.Event("DOMContentLoaded"));
+  return w;
+}
+const kcase = (o) => Object.assign({ id: "f1", created: 1, updated: 1, type: "flight", reason: "f_cancel", title: "Flight cancelled", who: "IndiGo · 6E 2131 · PNR ABC123", level: "strong", status: "waiting", tl: [{ d: "2027-03-01", t: "Later" }] }, o);
+
+test("My cases: no outcome question while waiting with dates still ahead", () => {
+  const w = casesPage([kcase({})]);
+  assert.equal(w.document.querySelector(".cs-out"), null);
+});
+test("My cases: outcome question appears once resolved; sends only type, organisation, reason, stage, result – never the PNR", () => {
+  const w = casesPage([kcase({ status: "won" })]);
+  const box = w.document.querySelector(".cs-out");
+  assert.ok(box);
+  box.querySelector(".cs-osend").click();
+  assert.match(box.querySelector(".cs-onote").textContent, /Pick both/);
+  box.querySelector(".cs-ostage").value = "airline"; box.querySelector(".cs-oresult").value = "paid-full";
+  box.querySelector(".cs-osend").click();
+  const ev = w.goatcounter.events.filter((e) => /^cs-outcome\//.test(e));
+  assert.deepEqual(ev, ["cs-outcome/flight/indigo/f-cancel/airline/paid-full"]);
+  assert.ok(!ev[0].includes("abc123"));
+  assert.ok(JSON.parse(w.localStorage.getItem("atkapaisa-cases"))[0].reported);
+});
+test("My cases: overdue case is asked; already reported case is not asked again; salary cases never send the employer", () => {
+  const w = casesPage([kcase({ id: "a", tl: [{ d: "2026-01-01", t: "Past" }] }), kcase({ id: "b", status: "won", reported: "airline/paid-full" })]);
+  assert.equal(w.document.querySelectorAll(".cs-out").length, 1);
+  assert.equal(w.AtkaPaisaCases.org({ type: "job", who: "Acme Pvt Ltd" }), "na");
+  assert.equal(w.AtkaPaisaCases.org({ type: "train", who: "Train 12951 · PNR 1234567890" }), "na");
+});
+test("money plan outcome: one question only (what happened)", () => {
+  const w = casesPage([{ id: "m", created: 1, updated: 1, type: "money", reason: "money", title: "Forgotten money", who: "Mum", status: "closed", tl: [] }]);
+  const box = w.document.querySelector(".cs-out");
+  assert.equal(box.querySelector(".cs-oresult"), null);
+  box.querySelector(".cs-ostage").value = "found-paid"; box.querySelector(".cs-osend").click();
+  assert.ok(w.goatcounter.events.includes("cs-outcome/money/na/money/found-paid/na"));
+});
+test("finder: ?asset= link from a problem page pre-ticks that kind of money", () => {
+  const w = page("?asset=bank");
+  assert.equal(w.document.querySelector('input[name="mfAsset"][value="bank"]').checked, true);
+  assert.equal(w.document.querySelector('input[name="mfAsset"][value="mf"]').checked, false);
+});
+test("search pages: every new problem page exists, is in the sitemap and offline cache, and links to a tool", () => {
+  const sm = read("sitemap.xml"), sw = read("sw.js");
+  ["flight-refund-credit-shell", "denied-boarding-overbooked-compensation", "indigo-flight-cancelled-refund-compensation", "irctc-money-deducted-ticket-not-booked",
+   "unclaimed-bank-deposit-udgam", "deceased-bank-account-claim-nominee", "unclaimed-insurance-lic-policy-money", "iepf-shares-dividend-claim"].forEach((s) => {
+    const h = read("reasons/" + s + "/index.html"), u = "/reasons/" + s + "/";
+    assert.ok(sm.includes("https://atkapaisa.com" + u) && sw.includes('"' + u + '"'), s);
+    assert.match(h, /href="\/(\?reason=|forgotten-money\/)/, s);
+    assert.match(h, /<h2>Sources<\/h2><ul class="sources"><li>/, s);
+  });
+});
