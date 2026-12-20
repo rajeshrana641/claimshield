@@ -52,7 +52,7 @@
     if (qr && R[qr]) Object.keys(CS.REASONS_BY_TYPE).forEach(function (t) { if (CS.REASONS_BY_TYPE[t].indexOf(qr) >= 0) qt = t; });
     document.querySelectorAll('input[name="ctype"]').forEach(function (r) { r.addEventListener("change", function () { setType(r.value, false); }); });
     $("reason").addEventListener("change", showSpecific);
-    document.querySelectorAll('input[name="siUp"], input[name="loanKind"]').forEach(function (r) { r.addEventListener("change", showSpecific); });
+    document.querySelectorAll('input[name="siUp"], input[name="loanKind"], input[name="fIntl"]').forEach(function (r) { r.addEventListener("change", showSpecific); });
     document.querySelectorAll('input[name="situation"]').forEach(function (r) { r.addEventListener("change", onSituation); });
     $("letterText").addEventListener("input", function () { detectAll(); });
     $("letterFile").addEventListener("change", function (ev) { var f = ev.target.files && ev.target.files[0]; if (f) readFile(f); });
@@ -85,6 +85,7 @@
       el.hidden = el.getAttribute("data-for").split(" ").indexOf(k) < 0;
     });
     var si = document.querySelector("[data-si]"); if (si) si.hidden = radio("siUp") !== "yes";
+    var ii = document.querySelector("[data-intl]"); if (ii && !ii.hidden) ii.hidden = radio("fIntl") !== "intl";
     var gd = document.querySelector("[data-gold]"); if (gd) gd.hidden = !(radio("loanKind") === "gold" && (k === "n_docs" || k === "n_noc"));
   }
 
@@ -197,6 +198,7 @@
     pay: /\b(upi|imps|neft|atm|utr|rrn|debited|txn|transaction (failed|declined|pending)|vpa|@ok|@ybl|@paytm)\b/g,
     job: /\b(full and final|f&f|fnf|final settlement|relieving|last working day|resign\w*|gratuity|notice period|leave encashment|salary not paid)\b/g,
     loan: /\b(noc|no objection|no dues|foreclos\w*|loan closure|closed the loan|loan (is|was) closed|(fully |loan )repaid|repaid (the|my|your) loan|clos(ed|ing) (my|the|your) loan|loan (closed|closure)|recovery agents?|loan account|title deed|sale deed|original documents|hypothecation|form 35|gold loan|pledged?)\b/g,
+    flight: /\b(flight|airline|airport|boarding pass|indigo|air india|akasa|spicejet|vistara|alliance air|credit shell|offloaded|denied boarding|dgca|airsewa|6e ?\d{2,4}|ai ?\d{3,4}|qp ?\d{3,4}|sg ?\d{3,4}|ix ?\d{3,4})\b/g,
     train: /\b(irctc|pnr|tdr|train (no\.?\s*)?\d{4,5}|train|rail madad|coach|berth|journey|tte)\b/g,
     credit: /\b(cibil|credit report|credit score|experian|equifax|crif|dpd|credit information)\b/g,
     life: /\b(death|life assured|life insurance|lic|nominee|section 45|deceased|term plan)\b/g,
@@ -246,6 +248,15 @@
     if (TYPE === "job") { if (/\bgratuity/.test(lt)) $("reason").value = "j_gratuity"; else if (/\b(deduct\w*|recover\w*|less than|lesser|short ?paid|shortfall)\b/.test(lt)) $("reason").value = "j_short"; else $("reason").value = "j_ff"; fillIfEmpty("lastDay", isoDate(t)); showSpecific(); note("Looks like dues after leaving a job. Add your last working day below, then tap Check."); return; }
     if (TYPE === "loan") { if (/\b(recovery|overdue|emi debit\w*|emis?\b.{0,20}(debit|deduct)|bounce\w*|recovery agent|agents? (call|visit))/.test(lt) && !/\b(no (emi|dues|overdue)|nil (overdue|dues))\b/.test(lt)) $("reason").value = "n_recovery"; else if (/\b(deed|original|papers|documents|hypothecation|form 35|gold|ornaments?|jewell?ery)\b/.test(lt)) { $("reason").value = "n_docs"; if (/gold|ornament|jewell?ery/.test(lt)) setRadio("loanKind", "gold"); } else $("reason").value = "n_noc"; showSpecific(); note("Looks like a closed-loan problem. Add the date you repaid it, then tap Check."); return; }
     if (TYPE === "pf") { var u = t.match(/\b(\d{12})\b/); if (u) fillIfEmpty("uan", u[1]); }
+    if (TYPE === "flight") {
+      var fn = t.match(/\b(6E|AI|QP|SG|IX|9I|S5|IC)[ -]?(\d{2,4})\b/i); if (fn) fillIfEmpty("flightNo", fn[1].toUpperCase() + " " + fn[2]);
+      var fp = t.match(/\b(?:pnr|booking ref(?:erence)?)\W{0,6}([A-Z0-9]{6})\b/i); if (fp) fillIfEmpty("fPnr", fp[1].toUpperCase());
+      ["IndiGo", "Air India Express", "Air India", "Akasa Air", "SpiceJet", "Alliance Air"].some(function (a) { if (lt.indexOf(a.toLowerCase()) >= 0) { fillIfEmpty("airline", a); return true; } return false; });
+      fillIfEmpty("flightDate", isoDate(t));
+      var fr = /credit shell|voucher|refund/.test(lt) && !/cancell?ed by|has been cancell?ed|stands cancell?ed/.test(lt) ? "f_refund" : /denied boarding|offload|overbook/.test(lt) ? "f_denied" : /downgrad/.test(lt) ? "f_downgrade" : /cancell?ed|cancellation/.test(lt) ? "f_cancel" : /delay|rescheduled|revised (departure|time)/.test(lt) ? "f_delay" : "";
+      if (fr) { $("reason").value = fr; showSpecific(); note("Looks like: " + R[fr].name + ". Change it below if that's wrong."); } else note("Looks like a flight problem. Pick what happened below.");
+      return;
+    }
     if (TYPE === "train") { var pn = t.match(/\bpnr\D{0,6}(\d{10})\b/i); if (pn) fillIfEmpty("pnr", pn[1]); var tn = t.match(/\btrain\D{0,8}(\d{5})\b/i); if (tn) fillIfEmpty("trainNo", tn[1]); fillIfEmpty("depDate", isoDate(t)); }
     detectFromText();
   }
@@ -798,7 +809,117 @@
     return e.done("strong");
   }
 
+  /* ---------- flights (DGCA CAR Section 3, Series M, Part IV – compensation; Part II – refunds, in force 26 Mar 2026) ---------- */
+  var CANCEL_CAP = { "1": 5000, "2": 7500, "3": 10000 };
+  var REFUND_RULES_START = new Date(2026, 2, 26);
+  function cashNote(e) { e.info("Compensation must be paid in cash or by bank transfer. A travel voucher is allowed only if you agree to it in writing – you can say no.", "dgcaCarText", "Under para 3.6.1 of the CAR the compensation is to be paid in cash or by bank transfer; I do not agree to a voucher."); }
+  function evalFlight(c) {
+    var e = mk(), fare = c.fBasic, fareTxt = fare ? rupees(fare) : null;
+    var fl = (c.airline || "[airline]") + " flight " + (c.flightNo || "[flight no.]") + (c.fDate ? " of " + fmt(c.fDate) : "");
+    e.gather.push("Ticket / e-ticket with the fare breakup (base fare and fuel charge)");
+    if (c.reason === "f_cancel") {
+      e.gather.push("The airline's cancellation SMS / email – with the date and time it reached you");
+      if (c.fNotice === "2w" || c.fNotice === "24h") {
+        if (c.fNotice === "2w") e.info("You were told at least two weeks before the flight. The airline only has to offer another flight or a full refund – no cash compensation is due.", "dgcaCar");
+        else e.info("You were told less than two weeks but more than 24 hours before. The airline must offer another flight leaving within 2 hours of your original time, or a full refund – no cash compensation is due in this window.", "dgcaCar");
+        if (c.fChose === "alt") return e.done("none");
+        e.good("Because the airline cancelled, you're owed a <b>full refund</b> – including taxes and fees – with no cancellation charge.", "dgcaRefund", 3,
+          fl + " was cancelled by the airline. I request a full refund of the ticket, including all taxes and fees, to my original payment method.");
+        e.info("Refund deadlines: credit card within 7 days, bookings through an agent/app within 14 working days. Pick \"Refund not received\" above to work out your date.", "dgcaRefund");
+        return e.done("fair");
+      }
+      if (!c.fNotice) { e.info("When you were told decides everything: under 24 hours (or no notice) brings cash compensation; 24 hours to 2 weeks means another flight within 2 hours or a full refund; 2 weeks or more means a refund or another flight only.", "dgcaCar"); return e.done("fair"); }
+      /* less than 24 hours or no notice */
+      if (c.fChose === "alt") { e.info("You took the airline's other flight. Compensation is for passengers who don't get an acceptable alternative, so it usually isn't due once you've flown on the replacement. If the replacement was much later and you only took it because there was no other way, say so in your letter.", "dgcaRights"); return e.done("none"); }
+      var cap = CANCEL_CAP[c.fBlock], amt = cap ? (fare ? Math.min(cap, fare) : cap) : null;
+      if (c.fCause === "outside") {
+        e.bad("The airline says the cancellation was caused by weather, air traffic control, security or a strike. Under the DGCA rules these 'extraordinary circumstances' don't earn cash compensation.", "dgcaCarText", 3);
+        e.good("You still get a <b>full refund</b> (taxes included) or another flight, as you choose.", "dgcaRefund", 2, fl + " was cancelled. I request a full refund of the ticket, including taxes and fees.");
+        e.info("Ask the airline to state the exact reason in writing. A 'technical' or 'operational' reason is not an extraordinary circumstance.", "dgcaCarText");
+        return e.done("fair");
+      }
+      e.good("The airline cancelled " + (c.fNotice === "none" ? "without telling you in advance" : "less than 24 hours before departure") + ". Unless it was caused by something outside its control, you're owed a <b>full refund plus compensation</b>" + (amt ? " of <b>" + rupees(amt) + "</b>" + (cap && fare && fare < cap ? " (your basic fare + fuel charge, which is lower than the " + rupees(cap) + " cap)" : " (the cap for this flight time" + (fare ? "" : "; it is lower if your basic fare + fuel charge is lower") + ")") : " – ₹5,000, ₹7,500 or ₹10,000 depending on flight time, or your basic fare + fuel charge if that's less") + ".", "dgcaCar", 5,
+        fl + " was cancelled by the airline " + (c.fNotice === "none" ? "and I was not informed in advance" : "and I was informed less than 24 hours before the scheduled departure") + ". I was not provided an acceptable alternate flight. Under para 3.3.2 of DGCA CAR Section 3, Series M, Part IV, I am entitled to a full refund and compensation of " + (amt ? rupees(amt) : "[₹5,000 / ₹7,500 / ₹10,000 – by block time, or the basic fare plus fuel charge if less]") + ".");
+      if (!c.fBlock) e.info("Add the flight time above to see the exact amount: up to 1 hour ₹5,000, 1–2 hours ₹7,500, more than 2 hours ₹10,000 – or your basic fare + fuel charge if that's less.", "dgcaCar");
+      if (!fare) e.info("Enter your basic fare + fuel charge: if it's below the cap, that is the compensation.", "dgcaCarText");
+      if (c.fCause === "unknown" || !c.fCause) e.info("Weather, air traffic control, security risks and strikes are excluded. Ask the airline to put the reason in writing – a technical or crew problem is the airline's responsibility.", "dgcaCarText");
+      e.info("The same applies if the cancellation made you miss a connecting flight booked on the same ticket.", "dgcaCarText");
+      cashNote(e);
+      e.gather.push("Proof of what you spent at the airport (meals, taxi, hotel) if the airline didn't provide them");
+      return e.done(c.fCause === "airline" ? "strong" : "fair");
+    }
+    if (c.reason === "f_denied") {
+      e.gather.push("Boarding pass or check-in confirmation with the time", "Anything in writing from the airline about the offload / other flight");
+      if (c.fVolunteer === "yes") { e.info("You gave up your seat voluntarily in exchange for a benefit. The fixed compensation is for passengers denied boarding against their will, so you get what you agreed with the airline.", "dgcaCarText"); return e.done("none"); }
+      if (c.fCheckin === "no") { e.bad("The compensation is for passengers with a confirmed ticket who reported for the flight on time. If you were late for check-in, the airline can refuse.", "dgcaCarText", 4); return e.done("uphill"); }
+      var pct = { "24h": [2, 10000], more: [4, 20000], none: [4, 20000] }[c.fDbAlt];
+      if (c.fDbAlt === "1h") { e.info("The airline put you on a flight leaving within 1 hour of your original time, so no compensation is due.", "dgcaCar"); return e.done("none"); }
+      if (!pct) { e.good("Being denied boarding on a confirmed ticket (overbooking) earns compensation: 200% of your one-way basic fare + fuel charge (up to ₹10,000) if the other flight leaves within 24 hours, 400% (up to ₹20,000) if later – and a full refund plus 400% (up to ₹20,000) if no flight is arranged.", "dgcaCar", 4); e.info("Pick when the other flight left to see your exact amount.", "dgcaCar"); return e.done("fair"); }
+      var dAmt = fare ? Math.min(pct[0] * fare, pct[1]) : null;
+      e.good("You were denied boarding with a confirmed ticket. " + (c.fDbAlt === "none" ? "No other flight was arranged (or you didn't take it), so you're owed a <b>full refund plus</b> " : "The other flight left " + (c.fDbAlt === "24h" ? "within 24 hours" : "more than 24 hours later") + ", so you're owed ") + (pct[0] * 100) + "% of your one-way basic fare + fuel charge, up to " + rupees(pct[1]) + (dAmt ? ": <b>" + rupees(dAmt) + "</b>" : "") + ".", "dgcaCar", 5,
+        "I held a confirmed ticket on " + fl + " and reported for the flight in time, but was denied boarding. Under para 3.2.2 of DGCA CAR Section 3, Series M, Part IV, I am entitled to " + (c.fDbAlt === "none" ? "a full refund and " : "") + "compensation of " + (pct[0] * 100) + "% of the booked one-way basic fare plus fuel charge, subject to " + rupees(pct[1]) + (dAmt ? ", i.e. " + rupees(dAmt) : "") + ".");
+      if (!fare) e.info("Enter your basic fare + fuel charge above to work out the exact amount.", "dgcaCar");
+      e.info("If you missed a connection because of it and reached your final destination 3+ hours late, the airline of the first flight compensates you.", "dgcaCarText");
+      cashNote(e);
+      return e.done("strong");
+    }
+    if (c.reason === "f_delay") {
+      var h = c.fDelayHrs, need = { s: 2, m: 3, l: 4 }[c.fDelayBlock];
+      e.info("The DGCA rules give <b>no fixed cash compensation for a delay alone</b>. They give care and, after long delays, a refund.", "dgcaRights");
+      if (need) e.info("Meals and refreshments are due once the delay reaches " + need + " hours for your flight time" + (h !== null ? (h >= need ? " – yours did." : " – yours didn't.") : "") + " A hotel is due if the delay is more than 24 hours, and for an overnight wait.", "dgcaCarText");
+      e.gather.push("Screenshot or SMS showing the original and revised departure times", "Receipts for food, taxi or hotel you paid for yourself");
+      if (h !== null && h > 6 && c.fIntl !== "intl") {
+        if (c.fFlew === "no") {
+          e.good("Your domestic flight was delayed by more than 6 hours. The airline must offer another flight within 6 hours or a <b>full refund</b> – and you chose not to fly, so ask for the full refund, taxes included.", "dgcaCarText", 5,
+            fl + " was delayed by about " + h + " hours. Under para 3.4.2 of DGCA CAR Section 3, Series M, Part IV, for a delay of more than 6 hours the airline must offer an alternate flight or a full refund. I opted not to travel and request a full refund of the ticket, including taxes and fees.");
+          return e.done("strong");
+        }
+        e.info("For a domestic delay of more than 6 hours you could have taken another flight or a full refund. You flew, so the refund doesn't apply.", "dgcaCarText");
+      }
+      if (h !== null && h > 6 && c.fIntl === "intl" && c.fFlew === "no") { e.info("The 6-hour refund rule in the DGCA rules is written for domestic flights. For international flights, ask the airline for a refund under its conditions of carriage; EU or UK rules may give more if the flight left from there.", "dgcaCarText"); return e.done("fair"); }
+      if (c.fCare === "no" && need && h !== null && h >= need) {
+        e.good("The airline didn't give the meals" + (h > 24 ? " / hotel" : "") + " it owed you. Ask it to reimburse what you spent, with receipts.", "dgcaCarText", 3,
+          fl + " was delayed by about " + h + " hours. The airline did not provide the meals and refreshments" + (h > 24 ? " and hotel accommodation" : "") + " required under para 3.4 of DGCA CAR Section 3, Series M, Part IV. I request reimbursement of the expenses I incurred (receipts enclosed).");
+        return e.done("fair");
+      }
+      if (h === null) { e.info("Enter how late the flight was to see what you're owed.", "dgcaRights"); return e.done("fair"); }
+      return e.done("none");
+    }
+    if (c.reason === "f_downgrade") {
+      var pc = c.fIntl === "intl" ? { s: 30, m: 50, l: 75 }[c.fDist] : c.fIntl === "dom" ? 75 : null, dg = pc && c.fTotal ? c.fTotal * pc / 100 : null;
+      e.good("If the airline moves you to a lower class against your wishes, it must refund part of the ticket, including taxes: 75% on domestic flights; 30%, 50% or 75% on international flights (up to 1,500 km, 1,500–3,500 km, longer)" + (pc ? ". For you: <b>" + pc + "%</b>" + (dg ? " = <b>" + rupees(dg) + "</b>" : " of the ticket price") : "") + ".", "dgcaDowngrade", 5,
+        "I was involuntarily downgraded on " + fl + ". Under DGCA's rules on downgrading I am entitled to a refund of " + (pc ? pc + "%" : "[75% / 30% / 50%]") + " of the ticket cost including taxes" + (dg ? ", i.e. " + rupees(dg) : "") + ".");
+      if (!c.fIntl) e.info("Say whether it was domestic or international to work out the percentage.", "dgcaDowngrade");
+      e.gather.push("Boarding pass showing the lower class");
+      return e.done("strong");
+    }
+    /* refund not received / credit shell */
+    var mode = c.fPaidVia, base = c.fCancelDate, due = null;
+    if (c.fWho === "me") e.info("You cancelled, so the airline can keep a cancellation charge – but never more than the basic fare + fuel charge, and <b>all taxes and airport fees must be refunded</b>, even on non-refundable and no-show tickets.", "dgcaRefund",
+      "I cancelled / did not use the ticket. Under DGCA CAR Section 3, Series M, Part II, the cancellation charge cannot exceed the basic fare plus fuel charge, and all statutory taxes and fees, including UDF, ADF and passenger service fee, are refundable.");
+    else e.good("The airline cancelled, so you're owed a <b>full refund</b>, taxes included.", "dgcaRefund", 3, fl + " was cancelled by the airline, so a full refund including taxes and fees is due.");
+    if (c.fShell === "yes") e.good("Airlines can't put your refund into a credit shell or voucher by default – that's your choice. Ask for the money back to your original payment method.", "dgcaRefund", 3,
+      "The refund was placed in a credit shell / voucher without my consent. Under the revised CAR, a credit shell is only at the passenger's option. I do not consent and ask for the refund to my original payment method.");
+    if (base) {
+      due = mode === "card" ? addDays(base, 7) : mode === "cash" ? base : addWorkdays(base, 14);
+      c.due = due;
+      var end = c.fRefund || c.today, late = Math.round((end - due) / DAY);
+      if (base < REFUND_RULES_START) e.info("Your ticket was cancelled before 26 Mar 2026, when the current refund rules started. The older rules applied then, so the exact deadline may differ – the letter still works.", "dgcaRefund");
+      var how = mode === "card" ? "7 days for a credit card" : mode === "cash" ? "immediately for cash" : mode === "agent" ? "14 working days for bookings through an agent or app – and the airline, not the agent, is responsible" : "14 working days (we use the agent-booking limit – the rules we checked don't list a separate time for UPI, debit cards or net banking, so treat it as the outer date)";
+      if (late > 0) e.good("The refund deadline is " + how + " – here by " + fmt(due) + ". It's " + late + " day(s) late" + (c.fRefund ? "" : " and still not paid") + ".", mode === "agent" ? "dgcaRefund2" : "dgcaRefund", 4,
+        "The ticket was cancelled on " + fmt(base) + ". The refund had to be completed by " + fmt(due) + " (" + how.replace(/ \(.*\)$/, "") + "), but it " + (c.fRefund ? "came only on " + fmt(c.fRefund) : "has still not been received") + ".");
+      else if (c.fRefund) { e.info("Your refund came on " + fmt(c.fRefund) + ", within the deadline (" + fmt(due) + "). If the amount is short, check that every tax and fee was refunded.", "dgcaRefund"); return e.done("none"); }
+      else e.info("The airline has until " + fmt(due) + " (" + how + "). If it slips, come back – your letter will be ready.", "dgcaRefund", "Please complete the refund by " + fmt(due) + ".");
+      e.gather.push("Cancellation confirmation / email with the date", "Bank or card statement showing the payment (and no refund)");
+      if (mode === "agent") e.gather.push("The travel app's booking and refund status screen");
+      return e.done(late > 0 || c.fShell === "yes" ? "strong" : "wait");
+    }
+    e.gather.push("Cancellation confirmation / email with the date");
+    return e.done(c.fShell === "yes" ? "strong" : "fair");
+  }
+
   function evaluate(c) {
+    if (c.type === "flight") return evalFlight(c);
     if (c.type === "train") return evalTrain(c);
     if (c.type === "job") return evalJob(c);
     if (c.type === "loan") return evalLoan(c);
@@ -852,6 +973,15 @@
           "I complained to the lender on [date], complaint no. [number], and [received no reply within 30 days / the reply dated ___ is not satisfactory].",
           "Relief sought: " + (c.reason === "n_recovery" ? "stop recovery, refund of wrong debits and written confirmation of closure" : (c.loanKind === "gold" ? "return of my pledged gold" : "release of my documents / NOC") + (c.loanKind === "gold" && (c.goldTaken === "before" || (c.closed && c.closed < GOLD_RULE_START)) ? "" : c.reason !== "n_noc" || c.loanKind !== "personal" ? " and compensation of ₹5,000 per day of delay" : "")) + "."].join("\n")]];
     }
+    if (c.type === "flight") {
+      var al = c.airline || "[Airline]", fLine = "Airline: " + al + "   Flight: " + (c.flightNo || "[flight no.]") + "   Date: " + (c.fDate ? fmt(c.fDate) : "[date]") + "   PNR: " + (c.fPnr || "[PNR]");
+      return [["To the airline", ["Date: " + today, "", "To,", "The Nodal Officer / Customer Care", al, "", "Subject: " + c.reasonName + " – claim under DGCA Civil Aviation Requirements – PNR " + (c.fPnr || "[PNR]"), "", "Dear Sir/Madam,", "", fLine, "", gr, "",
+          "Please pay the amount due within 15 days to my original payment method / bank account, and give me the complaint reference number. If this is not resolved, I will file a grievance on AirSewa and approach the consumer commission.", sign(c)].join("\n")],
+        ["AirSewa grievance", ["Category: " + (c.reason === "f_refund" ? "Refund" : c.reason === "f_delay" ? "Flight delay" : c.reason === "f_denied" ? "Denied boarding" : c.reason === "f_downgrade" ? "Downgrading" : "Flight cancellation"), fLine, "", gr, "",
+          "I complained to " + al + " on [date], reference [number], and [received no reply / the reply was not satisfactory].", "Relief sought: payment as per DGCA CAR Section 3, Series M, Parts II and IV."].join("\n")],
+        ["Consumer complaint (e-Jagriti)", ["Opposite party: " + al + ", through its Nodal Officer / registered office", "", fLine, "", gr, "",
+          "I complained to the airline on [date] and on AirSewa on [date], reference [number], without result.", "Relief sought: the refund / compensation due under the DGCA rules with interest, and compensation for the harassment and cost of this complaint."].join("\n")]];
+    }
     if (c.type === "train") {
       var pnrLine = "PNR: " + (c.pnr || "[PNR]") + "   Train: " + (c.trainNo || "[train no.]") + "   Journey date: " + (c.dep ? fmt(c.dep) : "[date]") + "   Fare: " + (c.fare ? rupees(c.fare) : "[amount]");
       return [["To IRCTC", ["Date: " + today, "", "To,", "IRCTC Customer Care", "Indian Railway Catering and Tourism Corporation", "", "Subject: Refund of train fare – " + c.reasonName + " – PNR " + (c.pnr || "[PNR]"), "", "Dear Sir/Madam,", "", pnrLine, "", gr, "",
@@ -866,6 +996,14 @@
   /* ---------- timeline + calendar ---------- */
   function timeline(c) {
     var t = c.today;
+    if (c.type === "flight") {
+      var ft = [];
+      if (c.reason === "f_refund" && c.due) ft.push({ d: c.due, t: "Airline's deadline to complete your refund." });
+      return ft.concat([
+        { d: t, t: "Send the letter to the airline (customer care, then its Nodal Officer) and note the complaint reference number." },
+        { d: addDays(t, 15), t: "No proper answer? File the same text on AirSewa (airsewa.gov.in or the app) – it goes to the airline's nodal officer." },
+        { d: addDays(t, 30), t: "Still not paid? File a consumer complaint on e-Jagriti (or call the National Consumer Helpline, 1915)." }]);
+    }
     if (c.type === "train") {
       var dep = c.dep || t;
       if (c.reason === "t_late" && c.tdrStatus === "no") return [
@@ -947,10 +1085,10 @@
   /* ---------- input checks: impossible or contradictory answers ---------- */
   var LBL = { first: "policy start date", admission: "admission date", decided: "rejection letter date", lastDoc: "date you sent the last document", event: "date of death", polLife: "policy issue / revival date",
     filed: "date you filed the claim", txn: "transaction date", reversed: "date the money came back", lastDay: "last working day", paidOn: "date you were paid",
-    closed: "date you repaid the loan", docsGot: "date you got the papers back", dispute: "date you raised the dispute", fixed: "date it was corrected", tdrDate: "date you filed the TDR / cancelled", arrived: "arrival date", siDate: "date the sum insured was increased" };
+    closed: "date you repaid the loan", docsGot: "date you got the papers back", dispute: "date you raised the dispute", fixed: "date it was corrected", tdrDate: "date you filed the TDR / cancelled", arrived: "arrival date", fCancel: "date the ticket was cancelled", fRefund: "date the refund came", siDate: "date the sum insured was increased" };
   var NEEDED = {
     pay: [["txn", "the transaction date"]], credit: [["dispute", "the date you raised the dispute"]], job: [["lastDay", "your last working day"]],
-    loan: [["closed", "the date you repaid the loan"]], pf: [["filed", "the date you filed the claim", ["p_delay"]]]
+    loan: [["closed", "the date you repaid the loan"]], flight: [["fCancel", "the date the ticket was cancelled", ["f_refund"]]], pf: [["filed", "the date you filed the claim", ["p_delay"]]]
   };
   function validate(c) {
     var err = [], d = c.dates || {};
@@ -969,6 +1107,7 @@
     before("txn", "reversed", "The money can't come back (%b) before the transaction (%a).");
     before("lastDay", "paidOn", "You were paid (%b) before your last working day (%a). If you were paid in advance, leave the payment date empty.");
     before("closed", "docsGot", "You got the papers back (%b) before you repaid the loan (%a).");
+    before("fCancel", "fRefund", "The refund (%b) can't come before the ticket was cancelled (%a).");
     before("dispute", "fixed", "It was corrected (%b) before you raised the dispute (%a).");
     before("admission", "decided", "The rejection letter (%b) is dated before the admission (%a).");
     before("first", "admission", "The admission (%b) is before the policy started (%a). Treatment before the policy began isn't covered – check the dates.");
@@ -983,6 +1122,8 @@
     if (c.claimed > 0 && c.paid !== null && c.paid > c.claimed) err.push("The amount paid (" + rupees(c.paid) + ") is more than the amount claimed (" + rupees(c.claimed) + ").");
     if (c.years !== null && (c.years < 0 || c.years > 60)) err.push("Years of service should be between 0 and 60.");
     if (c.delayHrs !== null && c.delayHrs !== undefined && (c.delayHrs < 0 || c.delayHrs > 72)) err.push("The delay should be in hours, between 0 and 72.");
+    if (c.fDelayHrs !== null && c.fDelayHrs !== undefined && (c.fDelayHrs < 0 || c.fDelayHrs > 96)) err.push("The flight delay should be in hours, between 0 and 96.");
+    if (c.fBasic !== null && c.fBasic !== undefined && c.fBasic <= 0 || c.fTotal !== null && c.fTotal !== undefined && c.fTotal <= 0) err.push("The fare must be more than zero.");
     if (c.fare !== null && c.fare !== undefined && c.fare <= 0) err.push("The fare must be more than zero.");
     if (c.dep && c.arr && c.arr < c.dep) err.push("The arrival (" + fmt(c.arr) + ") is before the departure (" + fmt(c.dep) + ").");
     if (c.basic !== null && c.basic < 0) err.push("Monthly basic pay can't be negative.");
@@ -1025,6 +1166,10 @@
       siUp: radio("siUp"), siOld: num("siOld"), siDate: parseDate("siDate"),
       now: new Date(), trainNo: val("trainNo"), pnr: val("pnr"), dep: parseDateTime("depDate", "depTime"), arr: parseDateTime("arrDate", "arrTime"),
       delayHrs: num("delayHrs"), fare: num("fare"), travelled: radio("travelled"), linked: radio("linked"), tteCert: radio("tteCert"),
+      airline: val("airline"), flightNo: val("flightNo"), fPnr: val("fPnr"), fDate: parseDate("flightDate"), fBasic: num("fBasic"), fTotal: num("fTotal"),
+      fBlock: radio("fBlock"), fNotice: radio("fNotice"), fChose: radio("fChose"), fCause: radio("fCause"), fCheckin: radio("fCheckin"), fVolunteer: radio("fVolunteer"), fDbAlt: radio("fDbAlt"),
+      fDelayHrs: num("fDelayHrs"), fDelayBlock: radio("fDelayBlock"), fFlew: radio("fFlew"), fCare: radio("fCare"), fIntl: radio("fIntl"), fDist: radio("fDist"),
+      fWho: radio("fWho"), fPaidVia: radio("fPaidVia"), fShell: radio("fShell"), fCancelDate: parseDate("fCancelDate"), fRefund: parseDate("fRefDate"),
       ticketKind: radio("ticketKind") || "eticket", tdrStatus: radio("tdrStatus") || "no", tdrDate: parseDate("tdrDate"),
       dates: TYPE === "life" ? { polLife: pol, event: ev, lastDoc: last, decided: dec }
         : TYPE === "health" ? { first: first, admission: adm, decided: dec, lastDoc: last, siDate: parseDate("siDate") }
@@ -1032,13 +1177,15 @@
         : TYPE === "job" ? { lastDay: parseDate("lastDay"), paidOn: parseDate("paidDate") }
         : TYPE === "loan" ? { closed: parseDate("closeDate"), docsGot: parseDate("docsDate") }
         : TYPE === "credit" ? { dispute: parseDate("dispDate"), fixed: parseDate("fixDate") }
-        : TYPE === "train" ? { tdrDate: parseDate("tdrDate"), arrived: parseDate("arrDate") } : {}
+        : TYPE === "train" ? { tdrDate: parseDate("tdrDate"), arrived: parseDate("arrDate") }
+        : TYPE === "flight" ? { fCancel: parseDate("fCancelDate"), fRefund: parseDate("fRefDate") } : {}
     };
   }
 
   var A = function (u, t) { return '<a href="' + u + '" target="_blank" rel="noopener">' + t + "</a>"; };
   var WHERE = {
     train: "(1) IRCTC app or website → My Bookings / My Transactions → Cancel / File TDR (counter tickets: any station reservation counter)" + src("railRules") + "; (2) " + A("https://railmadad.indianrailways.gov.in/", "Rail Madad") + " or helpline 139" + src("railMadad") + "; (3) " + A("https://e-jagriti.gov.in/", "e-Jagriti") + " (consumer commission)" + src("ejagriti") + ".",
+    flight: "(1) the airline's customer care, then its Nodal Officer and Appellate Authority (every airline must appoint them – details on its website); ask for the complaint reference number" + src("dgcaCarText") + "; (2) " + A("https://airsewa.gov.in/", "AirSewa") + " (portal or app)" + src("airsewa") + "; (3) " + A("https://e-jagriti.gov.in/", "e-Jagriti") + " (consumer commission)" + src("ejagriti") + ".",
     health: "(1) the grievance email on your policy or rejection letter; (2) " + A("https://bimabharosa.irdai.gov.in/", "bimabharosa.irdai.gov.in") + " or complaints@irdai.gov.in;" + src("bimaBharosa") + " (3) " + A("https://www.cioins.co.in/", "cioins.co.in") + src("ombudsman"),
     pf: "(1) " + A("https://epfigms.gov.in/", "epfigms.gov.in") + " (log in with your UAN)" + src("epfigms") + "; (2) your employer's HR or payroll team.",
     pay: "(1) your bank's app, branch or grievance email – note the complaint number; (2) after 30 days, " + A("https://cms.rbi.org.in/", "cms.rbi.org.in") + " or crpc@rbi.org.in" + src("rbiIos"),
@@ -1094,7 +1241,9 @@
     h += '<h3>Your letters</h3><p class="muted">Edit anything in square brackets. Nothing here leaves your device.</p>';
     h += '<div class="tabs" role="tablist">' + L.map(function (x, i) { return '<button type="button" class="tab' + (i ? "" : " on") + '" data-t="' + i + '">' + (i + 1) + ". " + x[0] + "</button>"; }).join("") + "</div>";
     h += '<textarea id="letterOut" rows="18" spellcheck="true" aria-label="Letter text – edit before sending"></textarea>';
-    h += '<div class="row"><button class="btn" type="button" id="shareBtn">Share / send</button><button class="btn ghost" type="button" id="copyBtn">Copy</button><button class="btn ghost" type="button" id="dlBtn">Download .txt</button><button class="btn ghost" type="button" id="printBtn">Print / save PDF</button></div>';
+    var toAddr = sendTo(c);
+    h += '<div class="pack"><div><b>📦 Your claim pack</b><p class="small">One printable file with everything: the letter, your deadlines, what to attach and a log of what you sent. Print it or save it as PDF – that\'s your whole case in one place.</p></div><button class="btn" type="button" id="packBtn">Get my claim pack</button></div>';
+    h += '<div class="row"><button class="btn" type="button" id="shareBtn">Share / send</button>' + (toAddr ? '<a class="btn ghost" id="mailBtn" href="#">✉️ Email to ' + esc(toAddr) + "</a>" : "") + '<button class="btn ghost" type="button" id="copyBtn">Copy</button><button class="btn ghost" type="button" id="dlBtn">Download .txt</button><button class="btn ghost" type="button" id="printBtn">Print / save PDF</button></div>';
     h += '<p class="attach-nudge">📎 <b>Attaching documents to this complaint?</b> Portals and emails often limit file size. <a class="item-tool" href="' + VP + 'merge-pdf/" target="_blank" rel="noopener" data-h="letter-merge-pdf/">Combine them into one PDF</a> · <a class="item-tool" href="' + VP + 'compress-pdf/" target="_blank" rel="noopener" data-h="letter-compress-pdf/">shrink it</a> – free, on your device.</p>';
     h += '<p class="muted small">Where to send: ' + WHERE[c.type === "life" ? "health" : c.type] + "</p>";
     h += reportBox(c);
@@ -1122,6 +1271,8 @@
       else { location.href = "mailto:?subject=" + encodeURIComponent(L[cur][0]) + "&body=" + encodeURIComponent(t.slice(0, 1800)); }
     };
     $("dlBtn").onclick = function () { download("atkapaisa-" + slug(L[cur][0]) + ".txt", out.value); };
+    if ($("mailBtn")) $("mailBtn").onclick = function (e) { e.preventDefault(); drafts[cur] = out.value; location.href = mailHref(toAddr, out.value); track("cs-mail-direct/" + c.type); };
+    $("packBtn").onclick = function () { drafts[cur] = out.value; if (claimPack(c, ev, tl, L[cur][0], out.value, toAddr)) track("cs-claim-pack/" + c.type + "/" + c.reason); };
     $("printBtn").onclick = function () { var w = window.open("", "_blank"); if (!w) return; w.document.write("<pre style='white-space:pre-wrap;font:14px/1.5 Georgia,serif;max-width:700px;margin:40px auto'>" + esc(out.value) + "</pre>"); w.document.close(); w.print(); };
     $("icsBtn").onclick = function () { download("atkapaisa-reminders.ics", ics(c), "text/calendar"); track("cs-reminders"); };
 
@@ -1129,6 +1280,37 @@
     track("cs-check/" + c.type + "/" + c.reason + "/" + ev.level);
     $("result").scrollIntoView({ behavior: "smooth", block: "start" });
     setTimeout(installBar, 4000);
+  }
+
+  /* ---------- claim pack: everything for one case on one printable page ---------- */
+  function strip(h) { var d = document.createElement("div"); d.innerHTML = String(h || ""); return (d.textContent || "").replace(/\s+/g, " ").trim(); }
+  function sendTo(c) {
+    var k = contactsFor(c)[0]; if (!k || k.kind === "bureau") return null;
+    if (!k.kind) return k.ok >= 1 && k.email ? k.email : null;
+    return k.gro || k.pno || null;
+  }
+  function mailHref(to, body) {
+    var lines = body.split("\n"), subj = (lines.filter(function (l) { return /^Subject:/.test(l); })[0] || "Complaint").replace(/^Subject:\s*/, "");
+    return "mailto:" + encodeURIComponent(to || "").replace(/%40/g, "@") + "?subject=" + encodeURIComponent(subj) + "&body=" + encodeURIComponent(body.slice(0, 1800));
+  }
+  function claimPack(c, ev, tl, letterName, letterText, toAddr) {
+    var w = window.open("", "_blank"); if (!w) return false;
+    var title = (c.reasonName || CS.TYPE_LABEL[c.type] || "My case"), who = caseWho(c);
+    var why = ev.pts.map(function (p) { var s = p.s && S[p.s] ? " [Source: " + S[p.s].t + " – " + S[p.s].u + "]" : ""; return "<li>" + (p.ok === true ? "✔ " : p.ok === false ? "✖ " : "• ") + esc(strip(p.t)) + '<span class="s">' + esc(s) + "</span></li>"; }).join("");
+    var css = "body{font:14px/1.5 Georgia,serif;max-width:760px;margin:28px auto;padding:0 18px;color:#111}h1{font-size:22px;margin:0}h2{font-size:16px;margin:22px 0 6px;border-bottom:1px solid #999;padding-bottom:3px}.s{color:#555;font-size:11px}.v{border:2px solid #111;padding:8px 12px;margin:12px 0;font-weight:bold}pre{white-space:pre-wrap;font:13px/1.5 Georgia,serif;border:1px solid #bbb;padding:12px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #999;padding:6px;text-align:left;height:22px}ul.chk{list-style:none;padding-left:4px}.m{color:#555;font-size:12px}@media print{.np{display:none}h2{break-after:avoid}pre{break-inside:auto}}";
+    var html = "<!doctype html><html><head><meta charset='utf-8'><title>AtkaPaisa claim pack – " + esc(title) + "</title><style>" + css + "</style></head><body>" +
+      "<p class='np'><button onclick='window.print()' style='font-size:16px;padding:8px 16px'>Print / Save as PDF</button></p>" +
+      "<h1>Claim pack: " + esc(title) + "</h1><p class='m'>" + esc(who ? who + " · " : "") + "Made on " + esc(fmt(c.today)) + " with AtkaPaisa (atkapaisa.com) – free, nothing was uploaded. Rules checked " + esc(window.CS_CHECKED || "") + ".</p>" +
+      "<div class='v'>" + esc(LABEL[ev.level][0]) + " – " + esc(LABEL[ev.level][1]) + "</div>" +
+      "<h2>1. What the rules say</h2><ul>" + why + "</ul>" + (ev.notes.length ? "<p>" + esc(strip(ev.notes.join(" "))) + "</p>" : "") +
+      "<h2>2. Send this – " + esc(letterName) + "</h2>" + (toAddr ? "<p>To: <b>" + esc(toAddr) + "</b></p>" : "") + "<pre>" + esc(letterText) + "</pre>" +
+      "<p><b>Where to send:</b> " + esc(strip(WHERE[c.type === "life" ? "health" : c.type] || "")) + "</p>" +
+      "<h2>3. Attach these</h2><ul class='chk'>" + ev.gather.map(function (g) { return "<li>☐ " + esc(g) + "</li>"; }).join("") + "</ul>" +
+      "<h2>4. Your deadlines</h2><table><tr><th>Date</th><th>What to do</th><th>Done?</th></tr>" + tl.map(function (x) { return "<tr><td>" + esc(fmt(x.d)) + "</td><td>" + esc(strip(x.t)) + "</td><td></td></tr>"; }).join("") + "</table>" +
+      "<h2>5. Log of what you sent and heard back</h2><table><tr><th>Date</th><th>Sent to / heard from</th><th>Complaint / reference no.</th><th>What they said</th></tr>" + "<tr><td></td><td></td><td></td><td></td></tr>".repeat(6) + "</table>" +
+      "<p class='m'>Keep this with copies of everything you send. Track replies and get the next step at atkapaisa.com/cases/ (My cases – saved on your phone only). AtkaPaisa is a free self-help tool, not a law firm, and this is not legal advice.</p></body></html>";
+    w.document.write(html); w.document.close();
+    return true;
   }
 
   /* ---------- free departure reminder (train): phone calendar, no server, no sign-up ---------- */
@@ -1180,6 +1362,7 @@
     });
     if (!ks.length || (c.type !== "credit" && !ks.some(function (k) { return k.kind !== "bureau"; }))) {
       if (c.type === "health" || c.type === "life") h += '<p class="small">Find your insurer\'s Grievance Redressal Officer on ' + srcName(c.type === "life" ? "cioLife" : "irdai") + ", or use the address printed on your policy or rejection letter.</p>";
+      else if (c.type === "flight") h += '<p class="small">Every airline must appoint a <b>Nodal Officer</b> and an <b>Appellate Authority</b> for passenger complaints and give each complaint a reference number. Search the airline\'s website for "Nodal Officer" and email them the letter below.' + src("dgcaCarText") + ' If they don\'t sort it out, file on <a class="ct-link" data-ct="airsewa" href="https://airsewa.gov.in/" target="_blank" rel="noopener">AirSewa →</a></p>';
       else if (c.type === "pay" || c.type === "loan" || c.type === "credit") h += '<p class="small">RBI requires every bank to show its Principal Nodal Officer\'s name, email and phone on its website – search the bank\'s site for "Principal Nodal Officer". ' + (c.type === "pay" || c.type === "loan" ? "Type the bank's name above to see its details if we have them." : "") + "</p>";
       else return "";
     }
@@ -1221,10 +1404,11 @@
     bank: [["bank", "Bank / lender replied"], ["rbi-ombudsman", "RBI Ombudsman decided"], ["court", "Consumer commission"]],
     credit: [["bureau", "Credit bureau corrected / replied"], ["lender", "Lender replied"], ["rbi-ombudsman", "RBI Ombudsman decided"]],
     job: [["employer", "Employer replied / paid"], ["labour", "Labour authority / controlling authority"], ["court", "Court / tribunal"]],
-    train: [["irctc", "IRCTC refunded / replied"], ["railmadad", "After Rail Madad"], ["court", "Consumer commission"]]
+    train: [["irctc", "IRCTC refunded / replied"], ["railmadad", "After Rail Madad"], ["court", "Consumer commission"]],
+    flight: [["airline", "Airline paid / replied"], ["airsewa", "After AirSewa"], ["court", "Consumer commission"]]
   };
   var RESULTS = [["paid-full", "Paid / fixed in full"], ["paid-part", "Partly paid / fixed"], ["still-rejected", "Still refused"], ["no-reply", "No reply"]];
-  var OTEXT = { insurance: "the insurer, Bima Bharosa or the Ombudsman", pf: "EPFO", bank: "the bank, lender or RBI Ombudsman", credit: "the bureau, lender or RBI Ombudsman", job: "your employer or the labour authority", train: "IRCTC, the zonal railway or Rail Madad" };
+  var OTEXT = { insurance: "the insurer, Bima Bharosa or the Ombudsman", pf: "EPFO", bank: "the bank, lender or RBI Ombudsman", credit: "the bureau, lender or RBI Ombudsman", job: "your employer or the labour authority", train: "IRCTC, the zonal railway or Rail Madad", flight: "the airline or AirSewa" };
   function stageKey(t) { return t === "health" || t === "life" ? "insurance" : t === "pay" || t === "loan" ? "bank" : STAGES[t] ? t : "insurance"; }
   function setOutcome(t) {
     var k = stageKey(t), st = $("oStage"), rs = $("oResult"); if (!st || !rs) return;
@@ -1251,7 +1435,7 @@
   /* ---------- My cases: several cases kept on this device only ---------- */
   var CASES = "atkapaisa-cases";
   function iso(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
-  function caseWho(c) { return c.type === "train" ? (c.trainNo ? "Train " + c.trainNo : "") + (c.pnr ? " · PNR " + c.pnr : "") : c.insurer && !/Other/.test(c.insurer) ? c.insurer : c.bank || c.lender || c.employer || (c.type === "pf" ? "EPFO" : ""); }
+  function caseWho(c) { return c.type === "flight" ? [c.airline, c.flightNo, c.fPnr ? "PNR " + c.fPnr : ""].filter(Boolean).join(" · ") : c.type === "train" ? (c.trainNo ? "Train " + c.trainNo : "") + (c.pnr ? " · PNR " + c.pnr : "") : c.insurer && !/Other/.test(c.insurer) ? c.insurer : c.bank || c.lender || c.employer || (c.type === "pf" ? "EPFO" : ""); }
   function saveCase(c, ev, tl) {
     var list = []; try { list = JSON.parse(localStorage.getItem(CASES) || "[]"); } catch (e) {}
     var who = caseWho(c), now = Date.now();
@@ -1277,7 +1461,7 @@
     var stage = val("oStage"), res = val("oResult");
     if (!stage || !res) { $("oNote").textContent = "Pick both options first."; return; }
     var c = collect();
-    track("cs-outcome/" + c.type + "/" + slug(c.insurer || c.bank || c.lender || "na") + "/" + c.reason + "/" + stage + "/" + res);
+    track("cs-outcome/" + c.type + "/" + slug(c.insurer || c.bank || c.lender || c.airline || "na") + "/" + c.reason + "/" + stage + "/" + res);
     $("oNote").textContent = "Thank you. Only four words were counted – organisation, problem, stage and result – with no name, number or document. Once enough people report, the results appear on the Outcomes page.";
     $("outcomeBtn").disabled = true;
   }
@@ -1329,6 +1513,6 @@
     }
   }
 
-  window.AtkaPaisa = { evaluate: evaluate, validate: validate, letters: letters, timeline: timeline, collect: collect, contactsFor: contactsFor, contactBox: contactBox };
+  window.AtkaPaisa = { claimPack: claimPack, sendTo: sendTo, mailHref: mailHref, evaluate: evaluate, validate: validate, letters: letters, timeline: timeline, collect: collect, contactsFor: contactsFor, contactBox: contactBox };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

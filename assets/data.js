@@ -1,6 +1,6 @@
 /* AtkaPaisa rule data. Every rule links to the source it was checked against (Dec 2026).
    Official sources (regulator, law, government) are preferred; news links remain only where no official text is reachable. */
-window.CS_CHECKED = "2026-12-19";
+window.CS_CHECKED = "2026-12-20";
 window.CS = window.CS || {};
 
 CS.SOURCES = {
@@ -58,7 +58,28 @@ CS.SOURCES = {
   sec45: { t: "ICICI Prudential – text of Section 45, Insurance Act (3-year rule)", u: "https://campaign.iciciprulife.com/public/pdf/Section_45_Incontestability.pdf" },
   sec45b: { t: "Business Standard – IRDAI: no life claim can be rejected after three years", u: "https://www.business-standard.com/article/finance/irdai-directive-fuels-concern-among-insurers-115102901004_1.html" },
   lifeTimelines: { t: "Business Today – IRDAI: death claims in 15 days (45 with investigation), interest at bank rate + 2%", u: "https://www.businesstoday.in/personal-finance/insurance/story/insurance-policy-irdai-issues-guidelines-on-holders-protection-rights-for-life-health-plans-check-details-444666-2024-09-05" },
-  stats: { t: "Rajya Sabha answer (Feb 2025) – 36.4 lakh health claims repudiated in FY24", u: "https://rsdebate.nic.in/bitstream/123456789/758796/1/PQ_267_11022025_U870_p289_p290.pdf" }
+  stats: { t: "Rajya Sabha answer (Feb 2025) – 36.4 lakh health claims repudiated in FY24", u: "https://rsdebate.nic.in/bitstream/123456789/758796/1/PQ_267_11022025_U870_p289_p290.pdf" },
+  /* flights – DGCA Civil Aviation Requirements, Section 3, Series M, Part IV (denied boarding, cancellation, delay) and Part II (refunds) */
+  dgcaCar: { t: "PIB (Ministry of Civil Aviation) – DGCA rules: denied-boarding compensation 200%/400% of fare up to ₹10,000/₹20,000; cancellation compensation ₹5,000/₹7,500/₹10,000", u: "https://pib.gov.in/PressReleasePage.aspx?PRID=1885978" },
+  dgcaCarText: { t: "Text of DGCA CAR Section 3, Series M, Part IV – paras 3.2 (denied boarding), 3.3 (cancellation), 3.4 (delays), 3.6.1 (cash or bank transfer; vouchers only with the passenger's signed agreement), 3.8 (AirSewa)", u: "https://livefromalounge.com/wp-content/uploads/2023/12/D3M-M4-1.pdf" },
+  dgcaRights: { t: "Wego – DGCA passenger rights 2026 (CAR Part IV Rev. 4, in force since 15 Feb 2023): delay facilities, cancellation by notice period", u: "https://blog.wego.com/dgca-passenger-rights/" },
+  dgcaDowngrade: { t: "Lokmat (PTI) – DGCA: involuntary downgrade refund 75% domestic; 30% / 50% / 75% international by distance, including taxes", u: "https://english.lokmat.com/international/dgca-amends-rules-airlines-to-reimburse-up-to-75-of-ticket-cost-if-downgraded-involuntarily/" },
+  dgcaRefund: { t: "SCC Online – DGCA CAR Part II (24 Feb 2026, in force 26 Mar 2026): card refunds in 7 days, cash immediately, agent bookings in 14 working days, no credit shell by default, taxes always refundable", u: "https://www.scconline.com/blog/post/2026/02/27/dgca-new-airline-ticket-refund-rules-2026/" },
+  dgcaRefund2: { t: "Business Standard – DGCA refund rules 2026: refund process within 14 working days, 48-hour look-in", u: "https://www.business-standard.com/industry/aviation/dgca-air-ticket-cancellation-flyers-ticket-prices-126022600781_1.html" },
+  airsewa: { t: "AirSewa – Ministry of Civil Aviation's official passenger grievance portal and app", u: "https://airsewa.gov.in/" },
+  /* forgotten / unclaimed money */
+  udgamFaq: { t: "RBI – UDGAM portal FAQ: search inputs, UDRN, claim settled by the bank", u: "https://rbi.org.in/Scripts/FAQDisplay.aspx?Id=166" },
+  yourMoney: { t: "PIB backgrounder – Your Money, Your Right: UDGAM, Bima Bharosa, MITRA and IEPF, time limits", u: "https://pib.gov.in/PressReleasePage.aspx?PRID=2208730" },
+  unclaimedStats: { t: "DD News (Finance Ministry data) – unclaimed bank deposits, insurance and mutual fund amounts, 2026", u: "https://ddnews.gov.in/en/rbi-irdai-and-sebi-step-up-efforts-to-help-citizens-reclaim-unclaimed-financial-assets/" },
+  deaTotal: { t: "Upstox – ₹98,073 crore in RBI's DEA Fund as of 31 Jan 2026 (Finance Ministry)", u: "https://upstox.com/news/personal-finance/latest-updates/unclaimed-bank-deposits-near-1-lakh-crore-government-lists-steps-to-help-families-recover-forgotten-money/article-198510/" },
+  rbiDeceased: { t: "RBI (Settlement of Claims in respect of Deceased Customers of Banks) Directions, 2025", u: "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12901" },
+  rbiDeceased2: { t: "TaxGuru – RBI deceased-claim directions: 15 calendar days, Bank Rate + 4% for delay, ₹5,000/day for lockers", u: "https://taxguru.in/?p=990048" },
+  rbiDeceased3: { t: "IndiaLaw (Mondaq) – RBI deceased-claim directions: thresholds, legal heir / succession documents above them", u: "https://webiis08.mondaq.com/india/fund-management-reits/1685516/rbi-issues-comprehensive-directions-on-settlement-of-claims-in-respect-of-deceased-customers-2025" },
+  iepfRefund: { t: "IEPF Authority – how to claim a refund (Form IEPF-5, company verification)", u: "https://iepf.gov.in/IEPF/refund.html" },
+  iepfSteps: { t: "TCS investor FAQ – IEPF claim steps: entitlement letter first, then IEPF-5, then documents to the company", u: "https://www.tcs.com/content/dam/tcs/pdf/discover-tcs/investor-relations/faq/iepf-process-to-claim-may-2025.pdf" },
+  epfOld: { t: "Angel One – EPFO Service History and the Aadhaar-based e-PRAAPTI portal for old PF accounts", u: "https://www.angelone.in/news/personal-finance/lost-track-of-an-old-pf-account-epfo-s-new-service-history-tool-can-help" },
+  epfOld2: { t: "Business Standard – inactive EPF account: withdraw with Form 19 / 10C online or at an EPFO office", u: "https://www.business-standard.com/finance/personal-finance/inactive-epf-account-here-s-how-to-reactivate-or-withdraw-your-savings-125062300467_1.html" },
+  epfOldStats: { t: "Zee Business – 31.8 lakh inoperative PF accounts holding over ₹10,900 crore (early 2026)", u: "https://www.zeebiz.com/personal-finance/news-pf-money-stuck-epfo-plans-new-portal-to-help-recover-old-savings-395444" }
 };
 
 CS.LIFE_INSURERS = ["LIC", "HDFC Life", "ICICI Prudential Life", "SBI Life", "Axis Max Life", "Bajaj Life (Bajaj Allianz Life)", "Tata AIA", "Kotak Life", "Aditya Birla Sun Life", "PNB MetLife", "Canara HSBC Life", "Other / not listed"];
@@ -93,9 +114,15 @@ CS.REASONS_BY_TYPE = {
   credit: ["c_closed", "c_late", "c_notmine", "c_other"],
   job: ["j_ff", "j_short", "j_gratuity"],
   loan: ["n_docs", "n_noc", "n_recovery"],
-  train: ["t_late", "t_cancelled", "t_connect", "t_ac", "t_lower", "t_diverted", "t_rejected"]
+  train: ["t_late", "t_cancelled", "t_connect", "t_ac", "t_lower", "t_diverted", "t_rejected"],
+  flight: ["f_cancel", "f_denied", "f_delay", "f_refund", "f_downgrade"]
 };
 Object.assign(CS.REASONS, {
+  f_cancel: { name: "Flight cancelled by the airline", kw: ["cancelled", "canceled", "cancellation", "flight cancel"] },
+  f_denied: { name: "Denied boarding / offloaded (overbooked) with a confirmed ticket", kw: ["denied boarding", "offloaded", "off-loaded", "overbook", "over-book", "no seat"] },
+  f_delay: { name: "Flight delayed by hours", kw: ["delayed", "delay", "rescheduled", "revised departure"] },
+  f_refund: { name: "Refund not received / forced credit shell", kw: ["refund", "credit shell", "voucher", "not refunded"] },
+  f_downgrade: { name: "Downgraded to a lower class", kw: ["downgrade", "downgraded", "lower class", "economy instead"] },
   t_late: { name: "Train running 3+ hours late – I don't want to travel", kw: ["late", "delay", "running late", "3 hours", "three hours"] },
   t_cancelled: { name: "Train cancelled – refund not received", kw: ["train cancelled", "cancelled train", "cancellation of train", "is cancelled", "has been cancelled", "stands cancelled", "canceled"] },
   t_connect: { name: "Missed my connecting train because the first one was late", kw: ["connecting", "connection", "missed train"] },
@@ -128,7 +155,7 @@ Object.assign(CS.REASONS, {
   n_noc: { name: "No NOC / closure letter after full repayment", kw: ["noc", "no objection", "closure letter", "no dues"] },
   n_recovery: { name: "Still getting recovery calls / EMI debits after closing", kw: ["recovery", "overdue", "emi", "bounce", "agent"] }
 });
-CS.TYPE_LABEL = { train: "Train ticket refund (TDR)", health: "Health insurance", life: "Life insurance", pf: "PF / EPF", pay: "Failed UPI / ATM / card", credit: "Credit report (CIBIL)", job: "Salary / F&F after leaving a job", loan: "Loan closed – papers / NOC" };
+CS.TYPE_LABEL = { flight: "Flight cancelled / delayed / refund", train: "Train ticket refund (TDR)", health: "Health insurance", life: "Life insurance", pf: "PF / EPF", pay: "Failed UPI / ATM / card", credit: "Credit report (CIBIL)", job: "Salary / F&F after leaving a job", loan: "Loan closed – papers / NOC" };
 
 /* ---------- grievance contacts ----------
    Insurers: IRDAI's list of GROs (policyholder.gov.in) and the Council for Insurance Ombudsmen's GRO lists (cioins.co.in),

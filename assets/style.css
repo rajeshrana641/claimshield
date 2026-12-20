@@ -273,3 +273,17 @@ nav a{padding:8px 11px}}
 #checker.wiz .wz-u label:not(.filepick):not(.choices label),#checker.wiz .step{font-size:18px}
 .wz-nav{position:sticky;bottom:0;background:linear-gradient(180deg,rgba(255,255,255,0),#fff 30%);padding:18px 0 8px;margin-bottom:-4px;z-index:5}
 }
+.pack{display:flex;gap:14px;align-items:center;justify-content:space-between;margin:16px 0;padding:14px 16px;border-radius:12px;background:#fff8e6;border:1px solid #f0d99a}
+.pack p{margin:4px 0 0}.pack .btn{flex:none}
+@media (max-width:600px){.pack{flex-direction:column;align-items:stretch}}
+/* forgotten money finder */
+.mf-step{display:none}.mf-step.on{display:block;animation:wzIn .25s ease}
+.mf-checks label{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;margin:8px 0;border:1px solid #d6dbe4;border-radius:12px;cursor:pointer;background:#fff}
+.mf-checks input{margin-top:3px;transform:scale(1.25)}.mf-checks label:has(input:checked){border-color:#12806a;background:#eef6f4}
+.mf-checks small{display:block;color:#5b6472}
+.mf-plan{border:1px solid #d6dbe4;border-radius:14px;padding:14px 16px;margin:14px 0;background:#fff}
+.mf-plan h3{margin:0 0 4px}.mf-plan .why{color:#5b6472;font-size:14px;margin:0 0 8px}
+.mf-plan ol,.mf-plan ul{padding-left:20px;margin:6px 0}.mf-plan li{margin:4px 0}
+.mf-plan .go{display:inline-block;margin:8px 8px 0 0}
+.mf-sum{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}.mf-sum span{background:#eef6f4;border-radius:20px;padding:4px 12px;font-size:14px}
+.mf-checks label[hidden]{display:none}

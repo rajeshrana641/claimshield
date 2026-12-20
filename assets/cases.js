@@ -63,7 +63,7 @@
         (c.who ? '<p class="muted">' + esc(c.who) + "</p>" : "") + when +
         '<label class="small">Where things stand<select class="cs-status">' + STATUS.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === c.status ? " selected" : "") + ">" + s[1] + "</option>"; }).join("") + "</select></label>" +
         '<label class="small">My notes (complaint numbers, who I spoke to)<textarea class="cs-note" rows="2" maxlength="2000">' + esc(c.note || "") + "</textarea></label>" +
-        '<div class="row"><button type="button" class="btn ghost cs-open">Open in checker</button><a class="btn ghost" href="/reply-check/?case=' + esc(c.id) + '">They replied – check it</a><button type="button" class="linkbtn cs-del">Delete</button></div>' +
+        '<div class="row"><button type="button" class="btn ghost cs-open">' + (c.type === "money" ? "Open my money plan" : "Open in checker") + '</button><a class="btn ghost" href="/reply-check/?case=' + esc(c.id) + '">They replied – check it</a><button type="button" class="linkbtn cs-del">Delete</button></div>' +
         '<details class="small"><summary>All dates</summary><ol class="tl">' + (c.tl || []).map(function (x) { var d = parse(x.d); return "<li><b>" + (d ? fmt(d) : esc(x.d)) + "</b> – " + esc(x.t) + "</li>"; }).join("") + '</ol><p class="muted">Saved ' + fmt(new Date(c.created)) + (c.updated !== c.created ? ", updated " + fmt(new Date(c.updated)) : "") + "</p></details>" +
         "</article>";
     }).join("");
@@ -78,6 +78,7 @@
       var t; el.querySelector(".cs-note").addEventListener("input", function (e) { clearTimeout(t); var v = e.target.value; t = setTimeout(function () { update(id, function (c) { c.note = v; }); }, 400); });
       el.querySelector(".cs-open").addEventListener("click", function () {
         var c = load().filter(function (x) { return x.id === id; })[0]; if (!c) return;
+        if (c.type === "money") { location.href = "/forgotten-money/"; return; }
         try { localStorage.setItem(KEY, JSON.stringify({ v: c.v || {}, type: c.type, level: c.level, reason: c.reason, saved: Date.now() })); } catch (e) {}
         location.href = "/#check";
       });

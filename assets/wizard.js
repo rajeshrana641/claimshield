@@ -132,13 +132,14 @@
 
   /* ---------- 5. result mode ---------- */
   var REL = {
-    health: [["/policy-check/", "🚩", "Scan your policy for hidden limits", "Room rent, co-pay, waiting periods – before the next claim"], ["/reply-check/", "📨", "Got a reply from the insurer?", "Paste it – see if it answers your points"]],
+    health: [["/forgotten-money/", "🔎", "Any forgotten money in the family?", "Old bank accounts, LIC policies, shares, PF – find them free"], ["/policy-check/", "🚩", "Scan your policy for hidden limits", "Room rent, co-pay, waiting periods – before the next claim"], ["/reply-check/", "📨", "Got a reply from the insurer?", "Paste it – see if it answers your points"]],
     life: [["/reply-check/", "📨", "Got a reply from the insurer?", "Paste it – see if it answers your points"], ["/policy-check/", "🚩", "Check your own policy's fine print", "Exclusions and conditions in plain words"]],
     pf: [["/?type=job#check", "💼", "Left a job? Check your F&F and gratuity", "Final salary is due in 2 working days"], ["/reply-check/", "📨", "EPFO replied?", "See if the reply is good enough"]],
     pay: [["/?type=credit#check", "📉", "Wrong entry on your CIBIL report?", "Must be fixed within 30 days – or ₹100/day is owed"], ["/reply-check/", "📨", "Bank replied?", "See if the reply settles it"]],
     credit: [["/?type=loan#check", "📄", "Closed a loan but no NOC or papers?", "₹5,000 a day after 30 days"], ["/reply-check/", "📨", "Lender or bureau replied?", "See if the reply settles it"]],
     job: [["/?type=pf#check", "🏦", "PF claim stuck or rejected?", "Check it against EPFO's own timelines"], ["/reply-check/", "📨", "Employer replied?", "See if the reply settles it"]],
     loan: [["/?type=credit#check", "📉", "Is the closed loan still on your CIBIL?", "Get it corrected – free"], ["/policy-check/", "🚩", "Taking a new loan? Read the red flags first", "Prepayment and penal charges, in plain words"]],
+    flight: [["/forgotten-money/", "🔎", "Find forgotten money in your family", "Old bank accounts, LIC policies, shares, PF – one plan"], ["/reply-check/", "📨", "Airline replied?", "See if the reply settles it"]],
     train: [["/?type=pay#check", "💸", "Money stuck in a failed UPI payment?", "Banks owe ₹100/day after the deadline"], ["/reply-check/", "📨", "IRCTC replied to your TDR?", "See if the reply settles it"]]
   };
   function done() {
