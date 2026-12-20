@@ -1225,6 +1225,7 @@
     h += reminderBox(c);
     var VP = "https://visaphotobooth.com/";
     var itemTool = function (g) {
+      if (/ticket|boarding pass|screenshot|sms|cancellation (sms|confirmation)/i.test(g)) return ["photos-to-pdf/", "Screenshots → one PDF"];
       if (/aadhaar|pan\b|bank statement|passbook|cheque|credit report|statement or app screenshot|account statement/i.test(g)) return ["redact-document/", "Hide account / Aadhaar numbers first"];
       if (/pay slips|relieving|offer letter|sanction letter|closure|sale deed/i.test(g)) return ["merge-pdf/", "Combine these into one PDF"];
       if (/bill|receipt|discharge|report|prescription|certificate/i.test(g)) return ["photos-to-pdf/", "Photos of these → one PDF"];
@@ -1244,7 +1245,7 @@
     var toAddr = sendTo(c);
     h += '<div class="pack"><div><b>📦 Your claim pack</b><p class="small">One printable file with everything: the letter, your deadlines, what to attach and a log of what you sent. Print it or save it as PDF – that\'s your whole case in one place.</p></div><button class="btn" type="button" id="packBtn">Get my claim pack</button></div>';
     h += '<div class="row"><button class="btn" type="button" id="shareBtn">Share / send</button>' + (toAddr ? '<a class="btn ghost" id="mailBtn" href="#">✉️ Email to ' + esc(toAddr) + "</a>" : "") + '<button class="btn ghost" type="button" id="copyBtn">Copy</button><button class="btn ghost" type="button" id="dlBtn">Download .txt</button><button class="btn ghost" type="button" id="printBtn">Print / save PDF</button></div>';
-    h += '<p class="attach-nudge">📎 <b>Attaching documents to this complaint?</b> Portals and emails often limit file size. <a class="item-tool" href="' + VP + 'merge-pdf/" target="_blank" rel="noopener" data-h="letter-merge-pdf/">Combine them into one PDF</a> · <a class="item-tool" href="' + VP + 'compress-pdf/" target="_blank" rel="noopener" data-h="letter-compress-pdf/">shrink it</a> – free, on your device.</p>';
+    h += '<p class="attach-nudge">📎 <b>Attaching documents to this complaint?</b> Portals and emails often limit file size. <a class="item-tool" href="' + VP + 'merge-pdf/" target="_blank" rel="noopener" data-h="letter-merge-pdf/">Combine them into one PDF</a> · <a class="item-tool" href="' + VP + 'compress-pdf/" target="_blank" rel="noopener" data-h="letter-compress-pdf/">shrink it</a> · <a class="item-tool" href="' + VP + 'sign-pdf/" target="_blank" rel="noopener" data-h="letter-sign-pdf/">sign the letter</a> – free, on your device.</p>';
     h += '<p class="muted small">Where to send: ' + WHERE[c.type === "life" ? "health" : c.type] + "</p>";
     h += reportBox(c);
     $("result").innerHTML = h; $("result").hidden = false; $("outcome").hidden = false; setOutcome(c.type); bindReport(c); bindReminder(c);
@@ -1308,6 +1309,7 @@
       "<h2>3. Attach these</h2><ul class='chk'>" + ev.gather.map(function (g) { return "<li>☐ " + esc(g) + "</li>"; }).join("") + "</ul>" +
       "<h2>4. Your deadlines</h2><table><tr><th>Date</th><th>What to do</th><th>Done?</th></tr>" + tl.map(function (x) { return "<tr><td>" + esc(fmt(x.d)) + "</td><td>" + esc(strip(x.t)) + "</td><td></td></tr>"; }).join("") + "</table>" +
       "<h2>5. Log of what you sent and heard back</h2><table><tr><th>Date</th><th>Sent to / heard from</th><th>Complaint / reference no.</th><th>What they said</th></tr>" + "<tr><td></td><td></td><td></td><td></td></tr>".repeat(6) + "</table>" +
+      "<p class='m'>Need clean copies to attach? Free tools that keep files on your phone: visaphotobooth.com/photos-to-pdf/ (photos → PDF), /merge-pdf/, /compress-pdf/, /redact-document/ (hide Aadhaar / account numbers), /sign-pdf/.</p>" +
       "<p class='m'>Keep this with copies of everything you send. Track replies and get the next step at atkapaisa.com/cases/ (My cases – saved on your phone only). AtkaPaisa is a free self-help tool, not a law firm, and this is not legal advice.</p></body></html>";
     w.document.write(html); w.document.close();
     return true;

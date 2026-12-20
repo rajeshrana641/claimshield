@@ -139,7 +139,7 @@
     credit: [["/?type=loan#check", "📄", "Closed a loan but no NOC or papers?", "₹5,000 a day after 30 days"], ["/reply-check/", "📨", "Lender or bureau replied?", "See if the reply settles it"]],
     job: [["/?type=pf#check", "🏦", "PF claim stuck or rejected?", "Check it against EPFO's own timelines"], ["/reply-check/", "📨", "Employer replied?", "See if the reply settles it"]],
     loan: [["/?type=credit#check", "📉", "Is the closed loan still on your CIBIL?", "Get it corrected – free"], ["/policy-check/", "🚩", "Taking a new loan? Read the red flags first", "Prepayment and penal charges, in plain words"]],
-    flight: [["/forgotten-money/", "🔎", "Find forgotten money in your family", "Old bank accounts, LIC policies, shares, PF – one plan"], ["/reply-check/", "📨", "Airline replied?", "See if the reply settles it"]],
+    flight: [["https://visaphotobooth.com/visa-document-checklist/", "🛂", "Rebooking a trip abroad?", "Visa document checklist and photo sizes – free on VisaPhotoBooth"], ["/forgotten-money/", "🔎", "Find forgotten money in your family", "Old bank accounts, LIC policies, shares, PF – one plan"], ["/reply-check/", "📨", "Airline replied?", "See if the reply settles it"]],
     train: [["/?type=pay#check", "💸", "Money stuck in a failed UPI payment?", "Banks owe ₹100/day after the deadline"], ["/reply-check/", "📨", "IRCTC replied to your TDR?", "See if the reply settles it"]]
   };
   function done() {
@@ -149,7 +149,7 @@
     $("wzNew").hidden = err;
     var rel = (REL[t] || []).concat([["/cases/", "📌", "Track it in My cases", "Deadlines and replies, saved on this phone only"]]);
     next.innerHTML = err ? "" : '<h3>While you\'re here</h3><div class="wz-cards">' + rel.map(function (r) {
-      return '<a class="wz-card" href="' + r[0] + '" data-h="' + r[0].replace(/[^a-z]+/g, "") + '"><span class="wz-ic" aria-hidden="true">' + r[1] + "</span><span><b>" + r[2] + "</b>" + r[3] + "</span><span class=\"wz-arr\" aria-hidden=\"true\">›</span></a>";
+      return '<a class="wz-card" href="' + r[0] + '"' + (/^https:/.test(r[0]) ? ' target="_blank" rel="noopener"' : "") + ' data-h="' + r[0].replace(/^https:\/\/[^/]+/, "vpb").replace(/[^a-z]+/g, "") + '"><span class="wz-ic" aria-hidden="true">' + r[1] + "</span><span><b>" + r[2] + "</b>" + r[3] + "</span><span class=\"wz-arr\" aria-hidden=\"true\">›</span></a>";
     }).join("") + "</div>";
     next.querySelectorAll("a").forEach(function (a) { a.addEventListener("click", function () { try { window.goatcounter && goatcounter.count({ path: "cs-wz-next/" + t + "/" + a.getAttribute("data-h"), event: true }); } catch (e) {} }); });
   }

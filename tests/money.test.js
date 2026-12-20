@@ -135,3 +135,16 @@ test("direct email: known grievance address is used; subject comes from the lett
   assert.match(href, /^mailto:gm\.customer@sbi\.co\.in\?subject=Failed%20transaction/);
   assert.equal(AP.sendTo(kase("flight", "f_cancel", {})), null);
 });
+
+test("VisaPhotoBooth nudges: claim papers row and per-document tools, opening in a new tab", () => {
+  const w = page();
+  w.document.querySelector('input[name="mfWho"][value="late"]').checked = true;
+  pick(w, "mfAsset", "bank"); pick(w, "mfAsset", "locker");
+  w.AtkaPaisaMoney.render();
+  const links = Array.from(w.document.querySelectorAll('#mfResult a[href^="https://visaphotobooth.com/"]'));
+  const hrefs = links.map((a) => a.getAttribute("href"));
+  ["passport-size-photo/", "watermark-id-copy/", "photos-to-pdf/", "sign-pdf/"].forEach((t) => assert.ok(hrefs.some((h) => h.endsWith(t)), t));
+  assert.ok(links.every((a) => a.target === "_blank" && /noopener/.test(a.rel)));
+  links[0].click();
+  assert.ok(w.goatcounter.events.some((e) => /^mf-to-vpb\//.test(e)));
+});

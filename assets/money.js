@@ -15,6 +15,16 @@
   function track(p) { try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: p, title: p, event: true }); } catch (e) {} }
   var fmt = function (d) { return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }); };
   var addDays = function (d, n) { var x = new Date(d.getTime()); x.setDate(x.getDate() + n); return x; };
+  var VP = "https://visaphotobooth.com/";
+  /* the right free VisaPhotoBooth tool for a document the claim needs (files stay on the phone) */
+  function tool(n) {
+    if (/passport-size photo/i.test(n)) return ["passport-size-photo/", "Make it free"];
+    if (/death certificate|passbook|receipt|bond|certificates|salary slips|statement/i.test(n)) return ["photos-to-pdf/", "Photos → one PDF"];
+    if (/kyc|pan|aadhaar|id and address/i.test(n)) return ["watermark-id-copy/", "Safe ID copy (watermarked)"];
+    if (/cheque|bank proof|bank details/i.test(n)) return ["redact-document/", "Hide extra numbers"];
+    return null;
+  }
+  function needLi(n) { var t = tool(n); return "<li>" + esc(n) + (t ? ' <a class="item-tool vpb" href="' + VP + t[0] + '" target="_blank" rel="noopener" data-h="' + t[0] + '">' + t[1] + " →</a>" : "") + "</li>"; }
   var A = function (u, t, cls) { return '<a class="' + (cls || "btn ghost go") + '" href="' + u + '" target="_blank" rel="noopener">' + t + " →</a>"; };
 
   var ASSETS = ["bank", "insurance", "mf", "shares", "pf", "locker"];
@@ -53,7 +63,7 @@
           "UDGAM only searches; it doesn't pay. Take the UDRN, KYC and the bank's claim form to <b>any branch of that bank</b>." + src("udgamFaq"),
           "Not every bank is on UDGAM yet (30 banks covering about 90% of the money were, in Mar 2024). For other banks, write to the branch where the account was." + src("udgamFaq")
         ],
-        need: late ? ["Death certificate", "Your ID and address proof (KYC)", "Bank's claim form", a.nominee === "yes" ? "Proof you are the nominee (passbook / FD receipt naming you), if you have it" : "Legal heir certificate, or the bank's declaration form signed by an independent person who knows the family (for smaller amounts)", "Old passbook, cheque book or FD receipt, if any"] : ["Your ID and address proof (KYC) and PAN", "Old passbook, cheque book or FD receipt, if any", "The UDRN from UDGAM"]
+        need: late ? ["Death certificate", "Your ID and address proof (KYC)", "Bank's claim form", "Recent passport-size photo of the claimant, if the form asks for one", a.nominee === "yes" ? "Proof you are the nominee (passbook / FD receipt naming you), if you have it" : "Legal heir certificate, or the bank's declaration form signed by an independent person who knows the family (for smaller amounts)", "Old passbook, cheque book or FD receipt, if any"] : ["Your ID and address proof (KYC) and PAN", "Old passbook, cheque book or FD receipt, if any", "The UDRN from UDGAM"]
       };
       if (late) {
         p.rule = "RBI's 2025 directions: a bank must settle a deceased customer's claim within <b>15 calendar days</b> of getting all documents. If it's late, it pays interest at <b>Bank Rate + 4% a year</b> for the delay." + src("rbiDeceased2") + src("rbiDeceased") +
@@ -141,7 +151,7 @@
         "The bank must process it and fix a date for the inventory of the contents within <b>15 calendar days</b> of getting the documents." + src("rbiDeceased2"),
         "If the bank is late, it must pay <b>₹5,000 for each day</b> of delay." + src("rbiDeceased2") + src("rbiDeceased")
       ],
-      need: ["Death certificate", "Locker key and locker number, if available", "Your KYC", a.nominee === "yes" ? "Nominee proof" : "Legal heir documents (the bank's form)"],
+      need: ["Death certificate", "Locker key and locker number, if available", "Your KYC", "Recent passport-size photo, if the bank's form asks for one", a.nominee === "yes" ? "Nominee proof" : "Legal heir documents (the bank's form)"],
       rule: "15 days to act on a locker claim; ₹5,000 per day for delay." + src("rbiDeceased2"),
       letter: ["To the bank – locker access for a deceased hirer", ["Date: " + today, "", "To,", "The Branch Manager", "[Bank name, branch]", "", "Subject: Claim for access to locker no. [number] of a deceased customer", "", "Dear Sir/Madam,", "",
         holderLine(a), "Locker number: [number]", "",
@@ -164,9 +174,12 @@
       h += '<section class="mf-plan" id="mf-' + p.k + '"><h3>' + p.icon + " " + esc(p.title) + '</h3><p class="why">' + p.why + "</p>" +
         (p.go.length ? p.go.map(function (g) { return A(g[0], g[1], "btn go"); }).join("") : "") +
         "<h4>Steps</h4><ol>" + p.steps.map(function (s) { return "<li>" + s + "</li>"; }).join("") + "</ol>" +
-        "<h4>Keep ready</h4><ul class=\"check\">" + p.need.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") + "</ul>" +
+        "<h4>Keep ready</h4><ul class=\"check\">" + p.need.map(needLi).join("") + "</ul>" +
         (p.rule ? '<p class="small"><b>The rule on your side:</b> ' + p.rule + "</p>" : "") + "</section>";
     });
+    h += '<div class="helpers"><b>Get your claim papers ready</b> <span class="muted small">– free tools on VisaPhotoBooth, files stay on your phone</span><div class="hl-row">' +
+      [["passport-size-photo/", "🧑", "Passport-size photo for claim forms"], ["watermark-id-copy/", "🪪", "Safe copy of Aadhaar / PAN"], ["photos-to-pdf/", "📷", "Certificates & passbooks → one PDF"], ["sign-pdf/", "✍️", "Sign a letter or form"]]
+      .map(function (x) { return '<a class="hl-btn vpb" href="' + VP + x[0] + '" target="_blank" rel="noopener" data-h="' + x[0] + '"><span>' + x[1] + "</span>" + x[2] + "</a>"; }).join("") + "</div></div>";
     h += '<div class="note small">Also worth a look: post office savings (ask at the post office where the account was kept), unpaid <a href="/?type=job#check">final salary or gratuity</a> from an old employer, and money stuck in <a href="/?type=pay#check">failed UPI payments</a>.</div>';
     if (letters.length) {
       h += '<h3>Your letters</h3><p class="muted">Edit anything in square brackets. Nothing here leaves your device.</p><div class="tabs" role="tablist">' + letters.map(function (l, i) { return '<button type="button" class="tab' + (i ? "" : " on") + '" data-t="' + i + '">' + (i + 1) + ". " + esc(l[0].replace(/^To the /, "")) + "</button>"; }).join("") + "</div>" +
@@ -188,6 +201,7 @@
     $("mfPack").onclick = function () { if (out) drafts[cur] = out.value; if (pack(a, plans, letters.map(function (l, i) { return [l[0], drafts[i]]; }))) track("mf-pack"); };
     $("mfSave").onclick = function () { $("mfSaveNote").textContent = saveCase(a, plans) ? "Saved to My cases on this phone." : "Couldn't save (private browsing may block it)."; track("mf-save"); };
     $("mfIcs").onclick = function () { download("forgotten-money-follow-up.ics", ics(a)); track("mf-ics"); };
+    document.querySelectorAll("#mfResult .vpb").forEach(function (l) { l.addEventListener("click", function () { track("mf-to-vpb/" + l.getAttribute("data-h").replace(/\//g, "")); }); });
     document.querySelectorAll("#mfResult .go").forEach(function (l) { l.addEventListener("click", function () { track("mf-go/" + l.closest(".mf-plan").id); }); });
     track("mf-plan/" + a.who + "/" + a.assets.join("-"));
     $("mfResult").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -234,7 +248,7 @@
         "<table><tr><th>Found? (amount)</th><th>Reference no. (UDRN / policy / folio / SRN)</th><th>Claim sent on</th><th>Paid on</th></tr><tr><td></td><td></td><td></td><td></td></tr></table>";
     });
     letters.forEach(function (l) { h += "<h2>Letter: " + esc(l[0]) + "</h2><pre>" + esc(l[1]) + "</pre>"; });
-    h += "<p class='m'>Sources and the latest version of this plan: atkapaisa.com/forgotten-money/. AtkaPaisa is a free self-help tool, not a law firm or claims agent – you never need to pay anyone a share of your money to claim it.</p></body></html>";
+    h += "<p class='m'>Free tools for clean copies (files stay on your phone): visaphotobooth.com/passport-size-photo/, /watermark-id-copy/, /photos-to-pdf/, /sign-pdf/.</p><p class='m'>Sources and the latest version of this plan: atkapaisa.com/forgotten-money/. AtkaPaisa is a free self-help tool, not a law firm or claims agent – you never need to pay anyone a share of your money to claim it.</p></body></html>";
     w.document.write(h); w.document.close(); return true;
   }
 
