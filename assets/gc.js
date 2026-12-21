@@ -1,4 +1,7 @@
-// Prefix every page view with the domain, so AtkaPaisa and VisaPhotoBooth
-// stay separate in the shared GoatCounter account (e.g. "atkapaisa.com/guides/").
+// Stable production page namespace in the shared account. Existing cs-* events are explicitly named.
+// Do not count preview-host page views as AtkaPaisa visitors.
 window.goatcounter = window.goatcounter || {};
-window.goatcounter.path = function (p) { return location.host + p; };
+window.goatcounter.path = function (p) {
+  if (!/^(www\.)?atkapaisa\.com$/i.test(location.hostname)) return null;
+  return 'atkapaisa.com' + p;
+};

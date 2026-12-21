@@ -21,3 +21,8 @@
 - Clarify that the finder provides a plan, not a live account search; align metadata with unclaimed asset searches.
 - Add direct, crawlable links from the finder and homepage to existing recovery guides. No change to the wizard or calculations.
 - Add regression coverage for sitemap canonicals, JSON-LD and internal links in the unclaimed-money cluster.
+
+## 2026-12-21 — Activation and attribution
+- Add prominent free case-check and forgotten-money CTAs with distinct, fixed analytics events.
+- Normalize AtkaPaisa page-view namespace across www and canonical host; suppress preview-host page views. Keep existing cs-* event taxonomy. Historical shared-account totals still require filtered reporting.
+- Refresh versioned analytics references and offline cache; add regression checks.

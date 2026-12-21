@@ -26,3 +26,15 @@ test("finder links every detailed guide, and guides link back", () => {
   }
   assert.ok(read("index.html").includes('href="/forgotten-money/"'));
 });
+
+test("shared analytics separates production page views and does not include preview hosts", () => {
+  const vm = require("node:vm");
+  for (const [host, expected] of [["atkapaisa.com", "atkapaisa.com/guides/"], ["www.atkapaisa.com", "atkapaisa.com/guides/"], ["localhost", null], ["rajeshrana641.github.io", null]]) {
+    const context = { window: {}, location: { hostname: host } };
+    vm.runInNewContext(read("assets/gc.js"), context);
+    assert.equal(context.window.goatcounter.path("/guides/"), expected);
+  }
+  const html = read("index.html");
+  assert.match(html, /href="#check" data-goatcounter-click="cs-hero-check"/);
+  assert.match(html, /href="\/forgotten-money\/" data-goatcounter-click="cs-hero-forgotten"/);
+});
