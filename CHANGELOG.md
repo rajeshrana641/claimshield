@@ -8,3 +8,7 @@
 ## 2026-12-21 — Complaint guides discoverability
 - Align guides title and description with insurance, banking and PF content; link existing PF rejection and pending-claim guides.
 - Update sitemap date and preserve application scripts and controls.
+
+## 2026-12-21 — UPI complaint search intent
+- Add transaction status, evidence and app complaint steps sourced to NPCI; distinguish merchant failures and wrong-recipient transfers; add internal RBI and merchant links.
+- Align metadata with complaint search intent; leave calculation and application code unchanged.
