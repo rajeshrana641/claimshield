@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-21 — Recovery dashboard
+- Filter by urgency and export a private chronological summary. Save outcome and status locally without sending them to analytics. Tested in Chromium at 320, 375 and 1366px.
+
 ## 2026-12-21 — Organic growth sprint (draft)
 - Clarify PF claim rejection metadata and add a practical pre-refiling checklist with official EPFO/EPFiGMS links.
 - Clarify full-and-final settlement metadata without implying all dues share a single timeline.
