@@ -220,6 +220,12 @@ const evidenceZip=async function(files){
 };
 
 
+  // Fixed labels only. Never send the selected provider, file data or case fields.
+  const toolEvents=new Set();
+  function toolEvent(label){
+    if(toolEvents.has(label)||!window.goatcounter?.count)return;
+    toolEvents.add(label);track(label);
+  }
   function evidencePanel(el,id) {
     const panel=document.createElement('details');
     panel.className='small';
@@ -233,6 +239,12 @@ const evidenceZip=async function(files){
     el.appendChild(panel);
     const [picker,include]=panel.querySelectorAll('input'), [save,clear]=panel.querySelectorAll('button');
     const status=panel.querySelector('[role=status]'),list=panel.querySelector('ol');
+    if(id===null){
+      panel.id='evidence';
+      panel.querySelector('summary b').textContent='Create an evidence ZIP without saving a case';
+      include.parentElement.remove();
+      panel.querySelector('p').textContent='Add up to 12 PDF, JPG or PNG files (25 MB total). Dates are optional. Undated files go last. Files stay on this device and clear when you leave.';
+    }
     let entries=[];
     function show(){
       list.replaceChildren();
@@ -253,13 +265,14 @@ const evidenceZip=async function(files){
       if(next.length>12||next.reduce((n,x)=>n+x.file.size,0)>25*1024*1024){status.textContent='No files added. Limit: 12 files and 25 MB total.';return;}
       if(files.some(f=>!f.size||!/\.(pdf|jpe?g|png)$/i.test(f.name))){status.textContent='No files added. Choose nonempty PDF, JPG or PNG files.';return;}
       entries=next;show();
+      if(entries.length)toolEvent('cs-evidence-start');
     };
     save.onclick=async()=>{
       const controls=panel.querySelectorAll('input,button');
       controls.forEach(c=>c.disabled=true);status.textContent='Preparing copies on this device…';
       try{
-        const c=load().find(x=>x.id===id);
-        if(!c)throw Error('Case no longer available.');
+        const c=id===null?null:load().find(x=>x.id===id);
+        if(id!==null&&!c)throw Error('Case no longer available.');
         const docs=[],index=['Evidence index — dates provided by you',''];
         const ordered=entries.slice().sort((a,b)=>(a.date||'99999').localeCompare(b.date||'99999'));
         for(const [i,entry] of ordered.entries()){
@@ -272,10 +285,11 @@ const evidenceZip=async function(files){
           index.push(name+' — '+f.name.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,' '));
         }
         docs.push({name:'index.txt',blob:new Blob([index.join('\n')])});
-        if(include.checked)docs.push({name:'case-summary.txt',blob:new Blob([caseSummary(c,el.querySelector('.cs-note').value)])});
+        if(c&&include.checked)docs.push({name:'case-summary.txt',blob:new Blob([caseSummary(c,el.querySelector('.cs-note').value)])});
         const archive=await evidenceZip(docs);
         if(!panel.isConnected)return;
         download('evidence.zip',archive,'application/zip');
+        toolEvent('cs-evidence-download-request');
         status.textContent='ZIP prepared. Open the index to review the file order.';
       }catch(e){status.textContent=e.message||'Could not create ZIP. Try fewer files.';}
       finally{controls.forEach(c=>c.disabled=false);}
@@ -294,6 +308,7 @@ const evidenceZip=async function(files){
     const match=Array.from(box.querySelectorAll('a')).find(a=>norm(a.textContent)===name);
     if(match){
       const link=match.cloneNode(true);
+      link.className="cs-provider-link";
       link.textContent='Open '+match.textContent+' complaint page ↗';
       row.append(link,' (new tab). Keep the receipt and reference number.');
     }else{
@@ -326,6 +341,19 @@ const evidenceZip=async function(files){
   function init() {
     setupDirectory();
     if (!$("casesList")) return;
+    const tools=$('quickEvidence');
+    if(tools&&!$('evidence'))evidencePanel(tools,null);
+    function openFromLink(){
+      const target=location.hash==='#complaintDirectory'?$('complaintDirectory'):location.hash==='#evidence'?$('evidence'):null;
+      if(!target)return;
+      target.open=true;
+      requestAnimationFrame(()=>target.scrollIntoView({block:'start'}));
+    }
+    window.addEventListener('hashchange',openFromLink);
+    openFromLink();
+    document.addEventListener('click',function(e){
+      if(e.target.closest && e.target.closest('#providerList a, .cs-provider-link'))toolEvent('cs-directory-outbound');
+    });
     render();
     $("casesIcs").addEventListener("click", function () {
       var f = ics(); if (!f) { $("casesMsg").textContent = "No upcoming dates in your open cases."; return; }
