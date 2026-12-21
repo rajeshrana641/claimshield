@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-21 — Improve mobile case navigation, spacing and evidence controls
+- Checked home and task pages in Chromium at 320, 360, 375, 390, 412, 768 and 1366px. Tested primary navigation, expanded states and horizontal overflow.
+
 ## 2026-12-21 — Open the complaint directory and standalone ZIP builder from home
 - Tested standalone ZIP and saved-case isolation, directory navigation and fixed-label events. Local Chromium at 320px and 1366px.
 
