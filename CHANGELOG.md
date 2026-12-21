@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-21 — Start the case checker independently of referral sharing
+- Tested local Chromium with streamed HTML, delayed script responses and a delayed referral script. Verified mobile start and desktop query parameters.
+
 ## 2026-12-21 — Improve mobile case navigation, spacing and evidence controls
 - Checked home and task pages in Chromium at 320, 360, 375, 390, 412, 768 and 1366px. Tested primary navigation, expanded states and horizontal overflow.
 
