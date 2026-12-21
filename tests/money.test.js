@@ -165,7 +165,7 @@ test("My cases: no outcome question while waiting with dates still ahead", () =>
   const w = casesPage([kcase({})]);
   assert.equal(w.document.querySelector(".cs-out"), null);
 });
-test("My cases: outcome question appears once resolved; sends only type, organisation, reason, stage, result – never the PNR", () => {
+test("My cases: outcome question appears once resolved; stores result locally without analytics", () => {
   const w = casesPage([kcase({ status: "won" })]);
   const box = w.document.querySelector(".cs-out");
   assert.ok(box);
@@ -173,10 +173,8 @@ test("My cases: outcome question appears once resolved; sends only type, organis
   assert.match(box.querySelector(".cs-onote").textContent, /Pick both/);
   box.querySelector(".cs-ostage").value = "airline"; box.querySelector(".cs-oresult").value = "paid-full";
   box.querySelector(".cs-osend").click();
-  const ev = w.goatcounter.events.filter((e) => /^cs-outcome\//.test(e));
-  assert.deepEqual(ev, ["cs-outcome/flight/indigo/f-cancel/airline/paid-full"]);
-  assert.ok(!ev[0].includes("abc123"));
-  assert.ok(JSON.parse(w.localStorage.getItem("atkapaisa-cases"))[0].reported);
+  assert.equal(w.goatcounter.events.length, 0);
+  assert.equal(JSON.parse(w.localStorage.getItem("atkapaisa-cases"))[0].reported, "airline/paid-full");
 });
 test("My cases: overdue case is asked; already reported case is not asked again; salary cases never send the employer", () => {
   const w = casesPage([kcase({ id: "a", tl: [{ d: "2026-01-01", t: "Past" }] }), kcase({ id: "b", status: "won", reported: "airline/paid-full" })]);
@@ -189,7 +187,8 @@ test("money plan outcome: one question only (what happened)", () => {
   const box = w.document.querySelector(".cs-out");
   assert.equal(box.querySelector(".cs-oresult"), null);
   box.querySelector(".cs-ostage").value = "found-paid"; box.querySelector(".cs-osend").click();
-  assert.ok(w.goatcounter.events.includes("cs-outcome/money/na/money/found-paid/na"));
+  assert.equal(w.goatcounter.events.length, 0);
+  assert.equal(JSON.parse(w.localStorage.getItem("atkapaisa-cases"))[0].reported, "found-paid/na");
 });
 test("finder: ?asset= link from a problem page pre-ticks that kind of money", () => {
   const w = page("?asset=bank");
