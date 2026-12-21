@@ -12,3 +12,7 @@
 ## 2026-12-21 — UPI complaint search intent
 - Add transaction status, evidence and app complaint steps sourced to NPCI; distinguish merchant failures and wrong-recipient transfers; add internal RBI and merchant links.
 - Align metadata with complaint search intent; leave calculation and application code unchanged.
+
+## 2026-12-21 — Self-audit corrective change
+- Align F&F heading, breadcrumb, FAQ and navigation labels with the wage-specific deadline; cite Ministry FAQ for gratuity. Remove unsourced generalization about payment times.
+- Verified live UPI synthetic case (3 days late = Rs 300), and prior SEO releases. No application code changed.
