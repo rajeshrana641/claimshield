@@ -31,3 +31,8 @@
 - Add optional public-link sharing and copy controls to the case checker, forgotten money finder, UPI refund guide, PF rejection guide, final settlement guide and unclaimed bank deposit guide.
 - Use six fixed public URLs with anonymous campaign tags, never case data. Track share intent, share-sheet completion, confirmed clipboard copy and referred landing separately; these are not verified customers or recovered money.
 - Cache the versioned referral script for offline visits and add regression coverage.
+
+## 2026-12-21 — One-stop recovery workflow
+- Connect prevention, case checking, saved cases, reply review, complaint routes and forgotten-money discovery on the homepage.
+- Add case and reply cross-navigation; link optional on-device supporting-document preparation from saved cases. No case data is passed in links.
+- Add fixed journey events for anonymous click measurement; preserve all calculators, case storage and reply rules.

@@ -38,3 +38,20 @@ test("shared analytics separates production page views and does not include prev
   assert.match(html, /href="#check" data-goatcounter-click="cs-hero-check"/);
   assert.match(html, /href="\/forgotten-money\/" data-goatcounter-click="cs-hero-forgotten"/);
 });
+
+test("recovery journey connects existing tools using fixed entry points", () => {
+  const home=read("index.html"), cases=read("cases/index.html"), reply=read("reply-check/index.html");
+  for (const [dest,event] of [["/policy-check/","prevent"],["#check","check"],["/cases/","track"],["/reply-check/","escalate"],["/guides/","guides"],["/forgotten-money/","discover"]]) {
+    assert.ok(home.includes('href="'+dest+'" data-goatcounter-click="cs-journey-'+event+'"'),dest);
+    if(dest.startsWith("/")) assert.ok(fs.existsSync(path.join(root,dest.slice(1),"index.html")),dest);
+  }
+  assert.ok(cases.includes('href="/reply-check/" data-goatcounter-click="cs-case-reply"'));
+  assert.ok(reply.includes('href="/cases/" data-goatcounter-click="cs-reply-cases"'));
+  const links=[...cases.matchAll(/href="(https:\/\/visaphotobooth\.com\/[^"]+)"[^>]+data-goatcounter-click="cs-case-(?:evidence|compress)"/g)];
+  assert.equal(links.length,2);
+  for(const m of links){
+    const u=new URL(m[1].replaceAll("&amp;","&"));
+    assert.deepEqual([...u.searchParams.keys()],["utm_source","utm_medium","utm_campaign"]);
+    assert.equal(u.searchParams.get("utm_source"),"atkapaisa");
+  }
+});
