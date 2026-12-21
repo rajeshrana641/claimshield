@@ -133,13 +133,14 @@
         '<details class="small"><summary>All dates</summary><ol class="tl">' + (c.tl || []).map(function (x) { var d = parse(x.d); return "<li><b>" + (d ? fmt(d) : esc(x.d)) + "</b> – " + esc(x.t) + "</li>"; }).join("") + '</ol><p class="muted">Saved ' + fmt(new Date(c.created)) + (c.updated !== c.created ? ", updated " + fmt(new Date(c.updated)) : "") + "</p></details>" +
         "</article>";
     }).join("");
-    bind();
+    bind(list);
   }
 
   function update(id, f) { var l = load(); l.forEach(function (c) { if (c.id === id) { f(c); c.updated = Date.now(); } }); store(l); }
-  function bind() {
-    document.querySelectorAll(".cs-card").forEach(function (el) {
+  function bind(list) {
+    document.querySelectorAll(".cs-card").forEach(function (el,index) {
       var id = el.getAttribute("data-id");
+      providerAction(el,list[index]);
       evidencePanel(el,id);
       el.querySelector(".cs-status").addEventListener("change", function (e) { update(id, function (c) { c.status = e.target.value; }); render(); });
       var t; el.querySelector(".cs-note").addEventListener("input", function (e) { clearTimeout(t); var v = e.target.value; t = setTimeout(function () { update(id, function (c) { c.note = v; }); }, 400); });
@@ -280,6 +281,34 @@ const evidenceZip=async function(files){
       finally{controls.forEach(c=>c.disabled=false);}
     };
   }
+  // Link only to the reviewed directory. Never derive an external URL from case data.
+  function providerAction(el,c){
+    const directory=$('complaintDirectory'),box=$('providerList');
+    if(!directory||!box||!c||done(c)||!['health','life','pay','credit','loan'].includes(c.type))return;
+    const row=document.createElement('p');
+    row.className='small';
+    const norm=s=>s.trim().toLowerCase().replace(/\s+/g,' ');
+    const key=norm(c.who||'');
+    const alias={pnb:'punjab national bank',cibil:'transunion cibil'};
+    const name=Object.prototype.hasOwnProperty.call(alias,key)?alias[key]:key;
+    const match=Array.from(box.querySelectorAll('a')).find(a=>norm(a.textContent)===name);
+    if(match){
+      const link=match.cloneNode(true);
+      link.textContent='Open '+match.textContent+' complaint page ↗';
+      row.append(link,' (new tab). Keep the receipt and reference number.');
+    }else{
+      const find=document.createElement('button');
+      find.type='button';find.className='linkbtn';find.textContent='Find the official complaint page';
+      find.onclick=()=>{
+        directory.open=true;
+        const input=$('findProvider');
+        input.value='';input.dispatchEvent(new Event('input'));input.focus();
+        directory.scrollIntoView({block:'start'});
+      };
+      row.append(find);
+    }
+    el.querySelector('.cs-head').after(row);
+  }
   function setupDirectory(){
     const input=$('findProvider'), box=$('providerList');
     if(!box||!input)return;
@@ -290,7 +319,7 @@ const evidenceZip=async function(files){
         li.hidden=!li.textContent.toLowerCase().includes(q);
         if(!li.hidden)shown++;
       }
-      $('providerCount').textContent=shown?shown+' matching providers':'No match. Use the complaint section on the provider’s official site.';
+      $('providerCount').textContent=shown?shown+(shown===1?' matching provider':' matching providers'):'No match. Use the complaint section on the provider’s official site.';
     };
   }
 
