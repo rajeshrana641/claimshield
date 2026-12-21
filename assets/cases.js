@@ -140,6 +140,7 @@
   function bind() {
     document.querySelectorAll(".cs-card").forEach(function (el) {
       var id = el.getAttribute("data-id");
+      evidencePanel(el,id);
       el.querySelector(".cs-status").addEventListener("change", function (e) { update(id, function (c) { c.status = e.target.value; }); render(); });
       var t; el.querySelector(".cs-note").addEventListener("input", function (e) { clearTimeout(t); var v = e.target.value; t = setTimeout(function () { update(id, function (c) { c.note = v; }); }, 400); });
       el.querySelector(".cs-summary").addEventListener("click", function () {
@@ -189,7 +190,112 @@
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
 
+
+  // Stored ZIP writer shared with the owner's photo tools. Never upload or persist attachments.
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+const evidenceZip=async function(files){
+  const parts=[],central=[],enc=new TextEncoder();let off=0;
+  const d=new Date(),dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&0xFFFF,dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xFFFF;
+  const used=new Set();
+  for(const f of files){
+    let name=f.name,i=1;while(used.has(name)){name=f.name.replace(/(\.[^.]*)?$/,m=>'-'+(++i)+m);}used.add(name);
+    const data=new Uint8Array(await f.blob.arrayBuffer()),nm=enc.encode(name),crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);
+    h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);
+    h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+    parts.push(h,nm,data);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);
+    c.setUint16(12,dt,true);c.setUint16(14,dd,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);
+    c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    central.push(c,nm);
+    off+=30+nm.length+data.length;
+  }
+  const csize=central.reduce((s,p)=>s+p.byteLength,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,csize,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...central,e],{type:'application/zip'});
+};
+
+
+  function evidencePanel(el,id) {
+    const panel=document.createElement('details');
+    panel.className='small';
+    panel.innerHTML='<summary style="cursor:pointer"><b>Build an evidence ZIP</b></summary>'+
+      '<p>Add up to 12 PDFs, JPGs or PNGs (25 MB total). Optional dates sort the copies chronologically. Undated files go last. Changing case status or filters clears these attachments.</p>'+
+      '<label>Add evidence files<input style="max-width:100%" type="file" multiple accept="application/pdf,image/jpeg,image/png"></label>'+
+      '<ol style="padding-left:22px"></ol>'+
+      '<label><input type="checkbox"> Include case timeline and private notes</label>'+
+      '<p>Original files may contain private details and metadata. This ZIP is unencrypted. Review it before sharing. Some portals require individual files.</p>'+
+      '<button class="btn" type="button" disabled>Download evidence ZIP</button> <button type="button" class="btn ghost">Clear files</button><p role="status"></p>';
+    el.appendChild(panel);
+    const [picker,include]=panel.querySelectorAll('input'), [save,clear]=panel.querySelectorAll('button');
+    const status=panel.querySelector('[role=status]'),list=panel.querySelector('ol');
+    let entries=[];
+    function show(){
+      list.replaceChildren();
+      entries.forEach((entry,i)=>{
+        const li=document.createElement('li'),label=document.createElement('label'),date=document.createElement('input'),remove=document.createElement('button');
+        label.style.overflowWrap='anywhere';label.textContent=entry.file.name+' — event date ';
+        date.type='date';date.value=entry.date;date.oninput=()=>{entry.date=date.value;};
+        label.append(date);remove.type='button';remove.className='linkbtn';remove.textContent='Remove';
+        remove.onclick=()=>{entries.splice(i,1);show();};li.append(label,remove);list.append(li);
+      });
+      save.disabled=!entries.length;
+      status.textContent=entries.length?entries.length+' files selected.':'';
+    }
+    clear.onclick=()=>{entries=[];include.checked=false;show();};
+    picker.onchange=()=>{
+      const files=Array.from(picker.files);picker.value='';
+      const next=entries.concat(files.map(file=>({file,date:''})));
+      if(next.length>12||next.reduce((n,x)=>n+x.file.size,0)>25*1024*1024){status.textContent='No files added. Limit: 12 files and 25 MB total.';return;}
+      if(files.some(f=>!f.size||!/\.(pdf|jpe?g|png)$/i.test(f.name))){status.textContent='No files added. Choose nonempty PDF, JPG or PNG files.';return;}
+      entries=next;show();
+    };
+    save.onclick=async()=>{
+      const controls=panel.querySelectorAll('input,button');
+      controls.forEach(c=>c.disabled=true);status.textContent='Preparing copies on this device…';
+      try{
+        const c=load().find(x=>x.id===id);
+        if(!c)throw Error('Case no longer available.');
+        const docs=[],index=['Evidence index — dates provided by you',''];
+        const ordered=entries.slice().sort((a,b)=>(a.date||'99999').localeCompare(b.date||'99999'));
+        for(const [i,entry] of ordered.entries()){
+          const f=entry.file,ext=f.name.split('.').pop().toLowerCase().replace('jpeg','jpg');
+          const header=new Uint8Array(await f.slice(0,8).arrayBuffer());
+          const sig={pdf:[37,80,68,70,45],jpg:[255,216,255],png:[137,80,78,71,13,10,26,10]};
+          if(!sig[ext].every((b,j)=>header[j]===b))throw Error('File header does not match: '+f.name+'. Replace this file.');
+          const name=String(i+1).padStart(2,'0')+'-'+(entry.date||'undated')+'.'+ext;
+          docs.push({name,blob:f});
+          index.push(name+' — '+f.name.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,' '));
+        }
+        docs.push({name:'index.txt',blob:new Blob([index.join('\n')])});
+        if(include.checked)docs.push({name:'case-summary.txt',blob:new Blob([caseSummary(c,el.querySelector('.cs-note').value)])});
+        const archive=await evidenceZip(docs);
+        if(!panel.isConnected)return;
+        download('evidence.zip',archive,'application/zip');
+        status.textContent='ZIP prepared. Open the index to review the file order.';
+      }catch(e){status.textContent=e.message||'Could not create ZIP. Try fewer files.';}
+      finally{controls.forEach(c=>c.disabled=false);}
+    };
+  }
+  function setupDirectory(){
+    const input=$('findProvider'), box=$('providerList');
+    if(!box||!input)return;
+    input.oninput=()=>{
+      const q=input.value.trim().toLowerCase();
+      let shown=0;
+      for(const li of box.children){
+        li.hidden=!li.textContent.toLowerCase().includes(q);
+        if(!li.hidden)shown++;
+      }
+      $('providerCount').textContent=shown?shown+' matching providers':'No match. Use the complaint section on the provider’s official site.';
+    };
+  }
+
   function init() {
+    setupDirectory();
     if (!$("casesList")) return;
     render();
     $("casesIcs").addEventListener("click", function () {
@@ -219,7 +325,7 @@
   }
   /* coming Back from another page shows a cached copy – redraw from storage so dates and status are current */
   window.addEventListener("pageshow", function (e) { if (e.persisted && $("casesList")) render(); });
-  document.addEventListener("visibilitychange", function () { if (!document.hidden && $("casesList")) render(); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && $("casesList") && !document.querySelector(".cs-card details[open] input[type=file]")) render(); });
   window.addEventListener("storage", function (e) { if (e.key === CASES && $("casesList")) render(); });
   window.AtkaPaisaCases = { org: org, askOutcome: askOutcome, next: next, ics: ics, load: load, STATUS: STATUS };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
