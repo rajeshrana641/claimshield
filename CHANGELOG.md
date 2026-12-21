@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-21 — Link open cases to reviewed complaint routes
+- Match saved provider names locally against directory links. Test exact names, aliases and unmatched inputs. Local Chromium at 320px and 1366px.
+
 ## 2026-12-21 — Add private evidence ZIPs and 13 official complaint links
 - Tested local ZIP creation and extraction, ordering, bad headers, optional notes and directory filtering. Verified official complaint links. Local Chromium at 320px and 1366px.
 
