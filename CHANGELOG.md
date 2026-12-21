@@ -16,3 +16,8 @@
 ## 2026-12-21 — Self-audit corrective change
 - Align F&F heading, breadcrumb, FAQ and navigation labels with the wage-specific deadline; cite Ministry FAQ for gratuity. Remove unsourced generalization about payment times.
 - Verified live UPI synthetic case (3 days late = Rs 300), and prior SEO releases. No application code changed.
+
+## 2026-12-21 — Unclaimed money discovery
+- Clarify that the finder provides a plan, not a live account search; align metadata with unclaimed asset searches.
+- Add direct, crawlable links from the finder and homepage to existing recovery guides. No change to the wizard or calculations.
+- Add regression coverage for sitemap canonicals, JSON-LD and internal links in the unclaimed-money cluster.
