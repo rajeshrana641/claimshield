@@ -13,8 +13,7 @@
     ["won", "Resolved – paid or fixed"],
     ["closed", "Closed / stopped"]
   ];
-  /* "How did it end?" – asked on the case card once something has happened. Only four words are counted:
-     problem type, organisation (never names, PNRs or numbers), stage and result. */
+  /* Outcome records stay on this device. */
   var STAGES = {
     insurance: [["insurer", "Insurer replied"], ["bima-bharosa", "After Bima Bharosa"], ["ombudsman", "Insurance Ombudsman decided"], ["court", "Consumer commission"]],
     pf: [["epfo", "EPFO settled / replied"], ["refiled", "Filed the claim again"], ["epfigms", "After EPFiGMS grievance"]],
@@ -36,12 +35,13 @@
     return c.status === "won" || c.status === "closed" || c.status === "replied" || c.status === "escalated" || !!(n && n.over);
   }
   function outcomeBox(c) {
+    if (c.reported) return '<p class="small">Saved outcome: ' + esc(c.reported) + "</p>";
     if (!askOutcome(c)) return "";
     var k = stageKey(c.type), money = c.type === "money";
-    return '<div class="cs-out"><b>How did it end?</b> <span class="small muted">Two taps, anonymous – it builds the public table of what actually works.</span>' +
+    return '<div class="cs-out"><b>How did it end?</b> <span class="small muted">Save the outcome only in this browser.</span>' +
       '<div class="row"><select class="cs-ostage" aria-label="Where are you now"><option value="">' + (money ? "What happened?" : "Where are you now?") + "</option>" + STAGES[k].concat(money ? [] : [["gave-up", "I stopped pursuing it"]]).map(function (x) { return '<option value="' + x[0] + '">' + x[1] + "</option>"; }).join("") + "</select>" +
       (money ? "" : '<select class="cs-oresult" aria-label="Result"><option value="">Result?</option>' + RESULTS.map(function (x) { return '<option value="' + x[0] + '">' + x[1] + "</option>"; }).join("") + "</select>") +
-      '<button type="button" class="btn ghost cs-osend">Report</button></div><p class="small cs-onote" aria-live="polite"></p></div>';
+      '<button type="button" class="btn ghost cs-osend">Save outcome</button></div><p class="small cs-onote" aria-live="polite"></p></div>';
   }
   var LEVEL = { strong: "Strong case", fair: "Fair chance", fix: "Fixable", uphill: "Uphill", wait: "Not due yet", none: "Nothing owed" };
   function track(p) { try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: p, title: p, event: true }); } catch (e) {} }
@@ -75,14 +75,49 @@
   }
   function sortKey(c) { var n = next(c); return (done(c) ? 2e13 : 0) + (n ? (n.over ? -1e12 : 0) + n.d.getTime() : 1e13); }
 
+  var view = "all";
+  function group(c) {
+    if (done(c)) return "finished";
+    var n = next(c);
+    return n && (n.over || n.days <= 3) ? "urgent" : "active";
+  }
+  function caseSummary(c, note) {
+    var status = STATUS.find(function (s) { return s[0] === c.status; });
+    var dates = c.tl.slice().sort(function (a,b) { return a.d.localeCompare(b.d); });
+    return [c.title, c.who, status ? status[1] : "", "", "Saved timeline (check dates against original records)",
+      dates.map(function (x) { return x.d + " — " + x.t; }).join("\n") || "No dates saved",
+      "", "My notes", note || "No notes", "", "Personal copy. Review and redact private details before sharing."
+    ].join("\n");
+  }
   function render() {
     var list = load(), box = $("casesList");
     $("casesCount").textContent = list.length ? list.length + (list.length === 1 ? " case" : " cases") + " saved on this phone" : "";
     $("casesTools").hidden = !list.length;
+    var panel = $("caseFilters");
+    if (!panel) {
+      panel = document.createElement("div"); panel.id = "caseFilters"; panel.className = "row";
+      panel.setAttribute("role","group"); panel.setAttribute("aria-label","Filter saved cases");
+      box.before(panel);
+    }
+    panel.hidden = !list.length;
+    panel.replaceChildren();
     if (!list.length) {
+      view = "all";
       box.innerHTML = '<div class="note">No saved cases yet. Check a case, then tap <b>📌 Save to My cases</b> under the deadlines.</div><p><a class="btn" href="/#check">Check a case</a></p>';
       return;
     }
+    var groups = [["all","All"],["urgent","Overdue or due within 3 days"],["active","Other open"],["finished","Resolved or closed"]];
+    if (!list.some(function (c) { return group(c) === view; })) view = "all";
+    groups.forEach(function (g) {
+      var count = list.filter(function (c) { return g[0] === "all" || group(c) === g[0]; }).length;
+      var b = document.createElement("button"); b.type = "button";
+      b.className = view === g[0] ? "btn" : "btn ghost";
+      b.setAttribute("aria-pressed",String(view === g[0]));
+      b.textContent = g[1] + " (" + count + ")"; b.disabled = !count;
+      b.onclick = function () { view = g[0]; render(); panel.querySelector('[aria-pressed="true"]').focus(); };
+      panel.appendChild(b);
+    });
+    if (view !== "all") list = list.filter(function (c) { return group(c) === view; });
     list.sort(function (a, b) { return sortKey(a) - sortKey(b); });
     box.innerHTML = list.map(function (c) {
       var n = next(c), when = "";
@@ -94,7 +129,7 @@
         (c.who ? '<p class="muted">' + esc(c.who) + "</p>" : "") + when + outcomeBox(c) +
         '<label class="small">Where things stand<select class="cs-status">' + STATUS.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === c.status ? " selected" : "") + ">" + s[1] + "</option>"; }).join("") + "</select></label>" +
         '<label class="small">My notes (complaint numbers, who I spoke to)<textarea class="cs-note" rows="2" maxlength="2000">' + esc(c.note || "") + "</textarea></label>" +
-        '<div class="row"><button type="button" class="btn ghost cs-open">' + (c.type === "money" ? "Open my money plan" : "Open in checker") + '</button><a class="btn ghost" href="/reply-check/?case=' + esc(c.id) + '">They replied – check it</a><button type="button" class="linkbtn cs-del">Delete</button></div>' +
+        '<div class="row"><button type="button" class="btn ghost cs-open">' + (c.type === "money" ? "Open my money plan" : "Open in checker") + '</button><a class="btn ghost" href="/reply-check/?case=' + esc(c.id) + '">They replied – check it</a><button type="button" class="btn ghost cs-summary">Download private summary (.txt)</button><button type="button" class="linkbtn cs-del">Delete</button></div>' +
         '<details class="small"><summary>All dates</summary><ol class="tl">' + (c.tl || []).map(function (x) { var d = parse(x.d); return "<li><b>" + (d ? fmt(d) : esc(x.d)) + "</b> – " + esc(x.t) + "</li>"; }).join("") + '</ol><p class="muted">Saved ' + fmt(new Date(c.created)) + (c.updated !== c.created ? ", updated " + fmt(new Date(c.updated)) : "") + "</p></details>" +
         "</article>";
     }).join("");
@@ -105,8 +140,12 @@
   function bind() {
     document.querySelectorAll(".cs-card").forEach(function (el) {
       var id = el.getAttribute("data-id");
-      el.querySelector(".cs-status").addEventListener("change", function (e) { update(id, function (c) { c.status = e.target.value; }); track("cs-case-status/" + e.target.value); render(); });
+      el.querySelector(".cs-status").addEventListener("change", function (e) { update(id, function (c) { c.status = e.target.value; }); render(); });
       var t; el.querySelector(".cs-note").addEventListener("input", function (e) { clearTimeout(t); var v = e.target.value; t = setTimeout(function () { update(id, function (c) { c.note = v; }); }, 400); });
+      el.querySelector(".cs-summary").addEventListener("click", function () {
+        var c = load().find(function (x) { return x.id === id; });
+        if (c) download("case-summary.txt", caseSummary(c, el.querySelector(".cs-note").value), "text/plain;charset=utf-8");
+      });
       el.querySelector(".cs-open").addEventListener("click", function () {
         var c = load().filter(function (x) { return x.id === id; })[0]; if (!c) return;
         if (c.type === "money") { location.href = "/forgotten-money/"; return; }
@@ -118,9 +157,9 @@
         var c = load().filter(function (x) { return x.id === id; })[0]; if (!c) return;
         var st = el.querySelector(".cs-ostage").value, rsEl = el.querySelector(".cs-oresult"), rs = rsEl ? rsEl.value : "na";
         if (!st || !rs) { el.querySelector(".cs-onote").textContent = "Pick " + (rsEl ? "both options" : "one option") + " first."; return; }
-        track("cs-outcome/" + c.type + "/" + org(c) + "/" + slug(c.reason || "na") + "/" + st + "/" + rs);
+
         update(id, function (x) { x.reported = st + "/" + rs; });
-        el.querySelector(".cs-out").innerHTML = '<p class="small">Thank you – counted anonymously (problem, organisation, stage, result). See the <a href="/outcomes/">Outcomes</a> page.</p>';
+        el.querySelector(".cs-out").innerHTML = '<p class="small">Outcome saved on this device.</p>';
       });
       el.querySelector(".cs-del").addEventListener("click", function () {
         if (!confirm("Delete this case from this phone? This can't be undone.")) return;
