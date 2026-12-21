@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-21 — Add a fictional policy demo and HR pilot inquiry
+- Demo uses the existing checker without replacing user input. Separate sample events from actual scans. Add an HR pricing request on the settlement page. Local Chromium at 320 and 1366px.
+
 ## 2026-12-21 — Start the case checker independently of referral sharing
 - Tested local Chromium with streamed HTML, delayed script responses and a delayed referral script. Verified mobile start and desktop query parameters.
 

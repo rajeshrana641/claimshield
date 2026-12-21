@@ -242,7 +242,7 @@
   /* ---------- results ---------- */
   var LV = { red: ["🔴", "Red flags", "Likely to cost you money"], watch: ["🟡", "Check these", "Read the exact wording"], good: ["🟢", "In your favour", "Rules or clauses that help you"] };
   function srcLink(k) { var s = SRC[k]; return s ? ' <a class="src" href="' + s[1] + '" target="_blank" rel="noopener" title="' + esc(s[0]) + '">source</a>' : ""; }
-  function render(kind, cards, t) {
+  function render(kind, cards, t, demoMode) {
     var g = { red: [], watch: [], good: [] };
     cards.forEach(function (c) { g[c.level || c.r.level].push(c); });
     var h = '<div class="pc-sum" role="status">' + ["red", "watch", "good"].map(function (l) { return '<a href="#pc-' + l + '" class="pc-chip pc-' + l + '"><b>' + g[l].length + "</b> " + LV[l][1] + "</a>"; }).join("") + "</div>";
@@ -284,12 +284,13 @@
       if (navigator.share) navigator.share({ title: "Red-flag check", text: txt }).catch(function () {});
       else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { $("pcShare").textContent = "Copied ✓"; });
     });
-    track("pc-result/" + kind + "/" + g.red.length + "red");
+    if (!demoMode) track("pc-result");
   }
 
   function reset() {
     document.querySelectorAll('input[name="pcKind"]').forEach(function (r) { r.checked = false; });
     files = []; TEXT = ""; $("pcText").value = ""; $("pcFiles").value = ""; $("pcFileList").textContent = ""; status("");
+    if ($("pcSampleNote")) $("pcSampleNote").textContent = "";
     $("pcResult").hidden = true; $("pcInput").hidden = false; window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function run() {
@@ -314,9 +315,30 @@
     $("pcFiles").addEventListener("change", function (e) {
       files = Array.prototype.slice.call(e.target.files || []);
       $("pcFileList").textContent = files.length ? files.length + " file" + (files.length > 1 ? "s" : "") + " ready: " + files.map(function (f) { return f.name; }).join(", ") : "";
-      track("pc-files/" + files.length);
+      track("pc-files");
     });
     $("pcGo").addEventListener("click", run);
+    var demo = $("pcSample");
+    if (demo) {
+      demo.hidden = false;
+      demo.addEventListener("click", function () {
+        var note = $("pcSampleNote");
+        if (files.length || $("pcText").value.trim() || $("pcGo").disabled || !$("pcResult").hidden) {
+          note.textContent = "Clear your current document or start over before trying the sample.";
+          return;
+        }
+        var sample = "Fictional health insurance policy. A co-payment of 20% applies to each claim. Room rent is limited to 1% of the sum insured per day.";
+        note.textContent = "";
+        TEXT = sample;
+        render("health", scan("health", sample), sample, true);
+        ["pcShare","pcKind","pcPrint"].forEach(function (id) { $(id).hidden = true; });
+        var banner = document.createElement("p");
+        banner.className = "note";
+        banner.textContent = "Fictional sample. " + sample.slice(sample.indexOf("A co-payment"));
+        $("pcResult").prepend(banner);
+        track("pc-sample-view");
+      });
+    }
     var q = new URLSearchParams(location.search).get("type");
     if (q && RULES[q]) { var r = document.querySelector('input[name="pcKind"][value="' + q + '"]'); if (r) r.checked = true; }
   }
