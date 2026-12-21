@@ -26,3 +26,8 @@
 - Add prominent free case-check and forgotten-money CTAs with distinct, fixed analytics events.
 - Normalize AtkaPaisa page-view namespace across www and canonical host; suppress preview-host page views. Keep existing cs-* event taxonomy. Historical shared-account totals still require filtered reporting.
 - Refresh versioned analytics references and offline cache; add regression checks.
+
+## 2026-12-21 — Organic referral experiment
+- Add optional public-link sharing and copy controls to the case checker, forgotten money finder, UPI refund guide, PF rejection guide, final settlement guide and unclaimed bank deposit guide.
+- Use six fixed public URLs with anonymous campaign tags, never case data. Track share intent, share-sheet completion, confirmed clipboard copy and referred landing separately; these are not verified customers or recovered money.
+- Cache the versioned referral script for offline visits and add regression coverage.
