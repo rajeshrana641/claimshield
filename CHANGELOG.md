@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-21 — Add private evidence ZIPs and 13 official complaint links
+- Tested local ZIP creation and extraction, ordering, bad headers, optional notes and directory filtering. Verified official complaint links. Local Chromium at 320px and 1366px.
+
 ## 2026-12-21 — Recovery dashboard
 - Filter by urgency and export a private chronological summary. Save outcome and status locally without sending them to analytics. Tested in Chromium at 320, 375 and 1366px.
 
