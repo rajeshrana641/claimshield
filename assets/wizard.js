@@ -179,6 +179,14 @@
     ck.querySelectorAll('input[name="ctype"]').forEach(function (r) { r.checked = false; });
     ck.classList.add("notype"); show(live()[0], -1); focusTop();
   });
+  // Already-selected radios fire click without change after Back.
+  ck.addEventListener("click", function (ev) {
+    var t = ev.target, screen = cur;
+    if (busy || !screen || t.type !== "radio" || !screen.el.contains(t)) return;
+    setTimeout(function () {
+      if (!busy && cur === screen && t.checked && pureChoice(screen)) move(1);
+    }, 0);
+  });
   ck.addEventListener("change", function (ev) {
     var t = ev.target; if (!cur || busy) return;
     if (t.name === "ctype") { busy = true; setTimeout(function () { busy = false; var L = live(); show(L[1] || L[0], 1); focusTop(); }, 220); return; }
