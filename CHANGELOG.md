@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 — Hindi UPI recovery search pilot
+- Add a source-linked Hindi guide with refund distinctions, complaint template and English case-checker entry point, using existing rules without altering calculators.
+- Add reciprocal language alternates and discovery links from home, problems and English UPI guide. Add page to sitemap and a voluntary WhatsApp share link with fixed public campaign parameters.
+- Add static checks for canonical, hreflang, sitemap, link targets and anonymous share URL.
+
 ## 2026-12-22 — Lower-priority offline installation and faster repeat navigation
 - Keep the full offline resource list; cap background cache requests at six, mark them low priority and reuse exact versioned assets from prior caches or the HTTP cache.
 - Enable navigation preload where supported and fall back to ordinary network requests. Preserve offline fallback and share handling.
