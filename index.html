@@ -55,8 +55,14 @@ main>.wrap>.layout:first-child{margin-top:16px;grid-template-columns:minmax(0,1f
 #checker>h2{display:none}
 #checker .choices.types{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 #checker .choices.types label{font-size:15px;min-width:0;min-height:90px;line-height:1.25;padding:10px 4px;overflow-wrap:anywhere}
-.case-tools{display:flex;gap:4px 18px;flex-wrap:wrap;margin:14px 0}
-.case-tools a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+#checker.wiz{min-height:0;margin-bottom:6px}
+@media(max-width:600px){#checker.wiz .choices.types label{flex-direction:column;gap:6px;justify-content:center;align-items:center;text-align:center;line-height:1.25}#checker.wiz .choices.types label span{max-width:100%;font-size:13px}#checker.wiz .choices.types label .ti{font-size:22px}}
+#checker.wiz .wz-nav:has(#wzBack[hidden]):has(#wzGo[hidden]){display:none}
+nav.case-tools{display:flex;flex-wrap:wrap;justify-content:center;gap:0 6px;margin:0;padding:0;overflow:visible}
+nav.case-tools a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;white-space:normal;text-align:center;color:#0f5c4c;background:transparent;margin:0;padding:6px 9px;font-weight:600;text-decoration:underline;text-underline-offset:3px;border-radius:8px}
+nav.case-tools a:hover,nav.case-tools a:focus-visible{color:#14213d;background:#e0f1ec}
+nav.case-tools a:focus-visible{outline:2px solid #0f5c4c}
+@media(max-width:600px){nav.case-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}nav.case-tools a:last-child{grid-column:1/-1}}
 @media(max-width:520px){#checker{padding:14px 10px}#checker .choices.types{gap:6px}#checker .choices.types label{font-size:13px}}
 </style></head><body>
 <header class="top"><div class="wrap"><a class="logo" href="/"><svg width="26" height="28" viewBox="0 0 26 28" aria-hidden="true"><path d="M13 1 2 5v8c0 7 4.7 12.2 11 14 6.3-1.8 11-7 11-14V5L13 1z" fill="#12806a"/><path d="m8 14 3.5 3.5L18.5 10" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>AtkaPaisa</a>
