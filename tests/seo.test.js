@@ -55,3 +55,25 @@ test("recovery journey connects existing tools using fixed entry points", () => 
     assert.equal(u.searchParams.get("utm_source"),"atkapaisa");
   }
 });
+
+test("Hindi UPI guide has valid reciprocal language alternates and private public-only sharing", () => {
+  const enPath="/reasons/failed-upi-transaction-refund/", hiPath="/hi/upi-payment-failed-refund/";
+  for(const p of [enPath, hiPath]){
+    const html=read(p.slice(1)+"index.html");
+    assert.equal((html.match(/<h1(?:\s|>)/gi)||[]).length,1);
+    assert.ok(html.includes('<link rel="canonical" href="'+origin+p+'">'));
+    assert.ok(html.includes('hreflang="en-IN" href="'+origin+enPath+'"'));
+    assert.ok(html.includes('hreflang="hi-IN" href="'+origin+hiPath+'"'));
+    assert.ok(sitemap.includes("<loc>"+origin+p+"</loc>"));
+    assert.doesNotMatch(html,/<meta[^>]+name="robots"[^>]+noindex/i);
+  }
+  for(const p of ["index.html","reasons/index.html"])assert.ok(read(p).includes('href="'+hiPath+'"'));
+  const hi=read(hiPath.slice(1)+"index.html");
+  assert.match(hi,/<html lang="hi-IN">/);
+  assert.match(hi,/href="\/\?reason=y_upi#check"/);
+  assert.match(hi,/https:\/\/www\.rbi\.org\.in\//);
+  assert.match(hi,/https:\/\/www\.npci\.org\.in\//);
+  const share=new URL(hi.match(/href="(https:\/\/wa\.me\/\?text=[^"]+)"/)[1]);
+  assert.ok(share.searchParams.get("text").includes(origin+hiPath+"?utm_source=atkapaisa&utm_medium=share&utm_campaign=upi-hi"));
+  for(const m of hi.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g))JSON.parse(m[1]);
+});
