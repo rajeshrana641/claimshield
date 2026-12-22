@@ -234,7 +234,7 @@ const evidenceZip=async function(files){
       '<label>Add evidence files<input style="max-width:100%" type="file" multiple accept="application/pdf,image/jpeg,image/png"></label>'+
       '<ol style="padding-left:22px"></ol>'+
       '<label><input type="checkbox"> Include case timeline and private notes</label>'+
-      '<p>Original files may contain private details and metadata. This ZIP is unencrypted. Review it before sharing. Some portals require individual files.</p>'+
+      '<p>The index includes original filenames. Files may contain private details and metadata. This ZIP is unencrypted. Review it before sharing. Some portals require individual files.</p>'+
       '<button class="btn" type="button" disabled>Download evidence ZIP</button> <button type="button" class="btn ghost">Clear files</button><p role="status"></p>';
     el.appendChild(panel);
     const [picker,include]=panel.querySelectorAll('input'), [save,clear]=panel.querySelectorAll('button');
@@ -245,8 +245,35 @@ const evidenceZip=async function(files){
       include.parentElement.remove();
       panel.querySelector('p').textContent='Add up to 12 PDF, JPG or PNG files (25 MB total). Dates are optional. Undated files go last. Files stay on this device and clear when you leave.';
     }
+    let letter=null;
+    if(id!==null){
+      const current=load().find(x=>x.id===id);
+      if(current&&!done(current)){
+        panel.querySelector('summary b').textContent='Prepare complaint, evidence & next steps';
+        const fields=document.createElement('div');
+        fields.style.cssText='padding:14px;border:1px solid #96c7bc;border-radius:12px;margin:12px 0;overflow-wrap:anywhere';
+        fields.innerHTML='<b>1. Draft your message</b><p>Use a masked reference. Never enter PINs, passwords or OTPs. Download your draft before changing status or leaving this page. Review the message before sending. A refund is not guaranteed.</p><label>What happened? Include dates, amount and any prior reply.<textarea rows="3"></textarea></label><label>What outcome do you want?<textarea rows="2"></textarea></label><details><summary>Preview your message</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details><b>2. Attach evidence if needed</b>';
+        panel.querySelector('summary').after(fields);
+        const [facts,request]=fields.querySelectorAll('textarea');
+        for(const field of [facts,request]){
+          field.style.cssText='display:block;width:100%;box-sizing:border-box;margin:6px 0 12px;font:inherit;padding:8px';
+          field.maxLength=4000;field.autocomplete='off';field.spellcheck=false;
+        }
+        letter=()=>{
+          const detail=facts.value.trim(),goal=request.value.trim();
+          if(!detail&&!goal)return '';
+          if(!detail||!goal)return null;
+          return [(current.status==='notsent'?'Complaint: ':'Follow-up: ')+current.title,'','Dear '+(current.who||'Customer Support')+' team,','',detail,'','Requested resolution:',goal,'','Please acknowledge receipt, confirm the reference number and provide a written response.','','Thank you.'].join('\n');
+        };
+        facts.oninput=request.oninput=()=>{show(false);};
+        const guide=document.createElement('p');
+        guide.textContent='3. Download and review your ZIP. Send only the message and relevant evidence through the official channel, then save the receipt and update this case. No complaint is sent automatically.';
+        save.before(guide);
+      }
+    }
     let entries=[];
-    function show(){
+    function show(redraw=true){
+      if(redraw){
       list.replaceChildren();
       entries.forEach((entry,i)=>{
         const li=document.createElement('li'),label=document.createElement('label'),date=document.createElement('input'),remove=document.createElement('button');
@@ -255,9 +282,17 @@ const evidenceZip=async function(files){
         label.append(date);remove.type='button';remove.className='linkbtn';remove.textContent='Remove';
         remove.onclick=()=>{entries.splice(i,1);show();};li.append(label,remove);list.append(li);
       });
-      save.disabled=!entries.length;
+      }
+      const draft=letter?letter():'';
+      if(letter){
+        panel.querySelector('pre').textContent=draft||'Fill in both fields to preview your complaint.';
+        save.textContent=draft?'Download complaint package':'Download evidence ZIP';
+      }
+      save.disabled=draft===null||(!entries.length&&!draft);
+      if(draft===null){status.textContent='Complete both fields or clear both for evidence only.';return;}
       status.textContent=entries.length?entries.length+' files selected.':'';
     }
+    show();
     clear.onclick=()=>{entries=[];include.checked=false;show();};
     picker.onchange=()=>{
       const files=Array.from(picker.files);picker.value='';
@@ -268,7 +303,7 @@ const evidenceZip=async function(files){
       if(entries.length)toolEvent('cs-evidence-start');
     };
     save.onclick=async()=>{
-      const controls=panel.querySelectorAll('input,button');
+      const controls=panel.querySelectorAll('input,button,textarea');
       controls.forEach(c=>c.disabled=true);status.textContent='Preparing copies on this device…';
       try{
         const c=id===null?null:load().find(x=>x.id===id);
@@ -286,11 +321,25 @@ const evidenceZip=async function(files){
         }
         docs.push({name:'index.txt',blob:new Blob([index.join('\n')])});
         if(c&&include.checked)docs.push({name:'case-summary.txt',blob:new Blob([caseSummary(c,el.querySelector('.cs-note').value)])});
+        const draft=letter&&letter();
+        if(draft===null)throw Error('Complete both message fields.');
+        if(draft){
+          const event=next(c);
+          const link=el.querySelector('a.cs-provider-link');
+          const steps=['Personal checklist - do not send this entire ZIP.',
+            'Review complaint.txt, add your name and check all facts. Keep index.txt and any case-summary.txt private.',
+            'Send the message and relevant redacted files only via the verified provider channel.',
+            link?link.href:location.origin+'/cases/#complaintDirectory',
+            'Keep the acknowledgement and update your case status at '+location.origin+'/cases/',
+            event?'Saved timeline (verify date): '+fmt(event.d)+' - '+event.t:'Check the provider response deadline.',
+            'If unresolved, review your reply and escalation options at '+location.origin+'/reply-check/'];
+          docs.push({name:'complaint.txt',blob:new Blob([draft])},{name:'next-steps.txt',blob:new Blob([steps.join('\n')])});
+        }
         const archive=await evidenceZip(docs);
         if(!panel.isConnected)return;
-        download('evidence.zip',archive,'application/zip');
+        download(draft?'complaint-package.zip':'evidence.zip',archive,'application/zip');
         toolEvent('cs-evidence-download-request');
-        status.textContent='ZIP prepared. Open the index to review the file order.';
+        status.textContent=draft?'Open next-steps.txt and review complaint.txt before sending.':'ZIP prepared. Open the index to review the file order.';
       }catch(e){status.textContent=e.message||'Could not create ZIP. Try fewer files.';}
       finally{controls.forEach(c=>c.disabled=false);}
     };
