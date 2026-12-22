@@ -55,6 +55,7 @@
     c.note = typeof c.note === "string" ? c.note : "";
     c.reported = typeof c.reported === "string" ? c.reported : "";
     c.tl = (Array.isArray(c.tl) ? c.tl : []).filter(function (x) { return x && typeof x.d === "string" && parse(x.d); }).map(function (x) { return { d: x.d, t: String(x.t || ""), from: x.from }; });
+    if(typeof c.followUp!=='string'||!parse(c.followUp))delete c.followUp;
     return c;
   }
   function load() { try { var l = JSON.parse(localStorage.getItem(CASES) || "[]"); return Array.isArray(l) ? l.map(clean).filter(Boolean) : []; } catch (e) { return []; } }
@@ -73,11 +74,17 @@
     var last = tl[tl.length - 1];
     return last ? { d: last.d, t: last.t, days: Math.round((last.d - t) / DAY), over: true } : null;
   }
-  function sortKey(c) { var n = next(c); return (done(c) ? 2e13 : 0) + (n ? (n.over ? -1e12 : 0) + n.d.getTime() : 1e13); }
+  function sortKey(c) {
+    var n = next(c), reminder = !done(c) && parse(c.followUp);
+    var date = n ? (n.over ? -1e12 : 0) + n.d.getTime() : 1e13;
+    if(reminder) date=Math.min(date,reminder.getTime()+(reminder<today()?-1e12:0));
+    return (done(c) ? 2e13 : 0)+date;
+  }
 
   var view = "all";
   function group(c) {
     if (done(c)) return "finished";
+    if (parse(c.followUp) && parse(c.followUp) - today() <= 3 * DAY) return "urgent";
     var n = next(c);
     return n && (n.over || n.days <= 3) ? "urgent" : "active";
   }
@@ -89,6 +96,70 @@
       "", "My notes", note || "No notes", "", "Personal copy. Review and redact private details before sharing."
     ].join("\n");
   }
+  function followUp(el,c) {
+    if(done(c))return;
+    var due=parse(c.followUp), now=today();
+    var tip={notsent:'Prepare your complaint and keep a copy of the receipt.',
+      waiting:'Check for a reply before following up. Keep your reference number handy.',
+      replied:'Use “They replied” to review the response before closing this case.',
+      escalated:'Check the latest status with the authority using your reference number.'};
+    var panel=document.createElement('div');
+    panel.className='note';
+    panel.style.cssText='margin:12px 0;overflow-wrap:anywhere';
+    var advice=document.createElement('div');
+    advice.textContent=tip[c.status];
+    var details=document.createElement('details'),summary=document.createElement('summary');
+    summary.style.cssText='cursor:pointer;min-height:44px;padding:10px 0;font-weight:700';
+    var label=document.createElement('label'),date=document.createElement('input');
+    label.textContent='My follow-up date';date.type='date';date.style.cssText='width:100%;min-width:0;min-height:44px;box-sizing:border-box';
+    function iso(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
+    date.min=iso(now);label.append(date);
+    var row=document.createElement('div');row.className='row';
+    var note=document.createElement('p');note.setAttribute('role','status');note.className='small';
+    function action(title,fn){
+      var b=document.createElement('button');b.type='button';b.className='btn ghost';b.textContent=title;
+      b.style.cssText='min-height:44px;white-space:normal;flex:1 1 130px';b.onclick=fn;row.append(b);return b;
+    }
+    function refresh(){
+      summary.textContent=due?(due<today()?'Follow-up overdue · ':due.getTime()===today().getTime()?'Follow up today · ':'Follow up on ')+fmt(due):'Set a follow-up reminder';
+      date.value=due?iso(due):'';
+      remove.hidden=!due;calendar.hidden=!due||due<today();
+    }
+    function save(d){
+      var l=load(),saved=l.find(function(x){return x.id===c.id;});
+      if(!saved||done(saved)){note.textContent='Reopen My cases to check the latest status.';return;}
+      if(d)saved.followUp=iso(d);else delete saved.followUp;
+      if(!store(l)){note.textContent='Could not save. Check your browser storage.';return;}
+      due=d;refresh();
+      // Refresh the counts without moving focus or discarding unsaved notes.
+      var counts=Array.from(document.querySelectorAll('#caseFilters button'));
+      ['all','urgent','active','finished'].forEach(function(g,i){
+        if(!counts[i])return;
+        var count=l.filter(function(x){return g==='all'||group(x)===g;}).length;
+        counts[i].textContent=counts[i].textContent.replace(/\(\d+\)$/,'('+count+')');counts[i].disabled=!count;
+      });
+      note.textContent=d?'Saved on this device. Import the calendar file for an alert.':'Removed here. Delete any imported calendar event separately.';
+      track(d?'cs-followup-set':'cs-followup-clear');
+    }
+    action('Save date',function(){
+      var d=parse(date.value);if(!d||d<today()||!date.validity.valid){note.textContent='Choose today or a future date.';return;}save(d);
+    });
+    var calendar=action('Download calendar file',function(){
+      if(!due||date.value!==iso(due)){note.textContent='Save your date first.';return;}
+      var ds=iso(due).replace(/-/g,''),stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+      var event=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//AtkaPaisa//Follow up//EN','BEGIN:VEVENT',
+        'UID:'+crypto.randomUUID()+'@atkapaisa.com','DTSTAMP:'+stamp,'DTSTART:'+ds+'T100000','DTEND:'+ds+'T101500',
+        'SUMMARY:Review saved case','URL:https://atkapaisa.com/cases/','BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:PT0S',
+        'DESCRIPTION:Review saved case','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n');
+      download('follow-up.ics',event,'text/calendar');track('cs-followup-calendar');
+    });
+    var remove=action('Remove date',function(){save(null);});
+    var hint=document.createElement('p');hint.className='small';hint.textContent='Your own reminder, separate from case deadlines. Calendar alerts are set for 10 am local time. Changes here do not update imported events.';
+    details.append(summary,label,row,hint,note);panel.append(advice,details);
+    el.querySelector('.cs-status').closest('label').after(panel);
+    refresh();
+  }
+
   function render() {
     var list = load(), box = $("casesList");
     $("casesCount").textContent = list.length ? list.length + (list.length === 1 ? " case" : " cases") + " saved on this phone" : "";
@@ -140,6 +211,7 @@
   function bind(list) {
     document.querySelectorAll(".cs-card").forEach(function (el,index) {
       var id = el.getAttribute("data-id");
+      followUp(el,list[index]);
       providerAction(el,list[index]);
       evidencePanel(el,id);
       el.querySelector(".cs-status").addEventListener("change", function (e) { update(id, function (c) { c.status = e.target.value; }); render(); });
@@ -431,7 +503,7 @@ const evidenceZip=async function(files){
   }
   /* coming Back from another page shows a cached copy – redraw from storage so dates and status are current */
   window.addEventListener("pageshow", function (e) { if (e.persisted && $("casesList")) render(); });
-  document.addEventListener("visibilitychange", function () { if (!document.hidden && $("casesList") && !document.querySelector(".cs-card details[open] input[type=file]")) render(); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && $("casesList") && !document.querySelector(".cs-card details[open]")) render(); });
   window.addEventListener("storage", function (e) { if (e.key === CASES && $("casesList")) render(); });
   window.AtkaPaisaCases = { org: org, askOutcome: askOutcome, next: next, ics: ics, load: load, STATUS: STATUS };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
