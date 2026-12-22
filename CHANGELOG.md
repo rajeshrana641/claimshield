@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22 — Lower-priority offline installation and faster repeat navigation
+- Keep the full offline resource list; cap background cache requests at six, mark them low priority and reuse exact versioned assets from prior caches or the HTTP cache.
+- Enable navigation preload where supported and fall back to ordinary network requests. Preserve offline fallback and share handling.
+- Link four existing train/flight refund guides from the homepage; avoid implying every disruption qualifies for compensation.
+- Add service-worker regression tests for preloading, offline installation and cached asset reuse.
+
 ## 2026-12-21 — Add a fictional policy demo and HR pilot inquiry
 - Demo uses the existing checker without replacing user input. Separate sample events from actual scans. Add an HR pricing request on the settlement page. Local Chromium at 320 and 1366px.
 
