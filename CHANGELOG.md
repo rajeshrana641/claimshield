@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-22 — HR pilot pricing
+- Show ₹2,999 once and scope before the email request. Track cs-hr-offer-2999 separately from email opens.
+
 ## 2026-12-22 — Hindi UPI recovery search pilot
 - Add a source-linked Hindi guide with refund distinctions, complaint template and English case-checker entry point, using existing rules without altering calculators.
 - Add reciprocal language alternates and discovery links from home, problems and English UPI guide. Add page to sitemap and a voluntary WhatsApp share link with fixed public campaign parameters.
