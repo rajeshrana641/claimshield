@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-23 — Seven pages improved from Search Console queries
+- Insurance Ombudsman (Annexure VI-A, 10-day limit), late train (TDR limits table), missing documents (reopening letter), train cancelled/AC (deadline table, short termination), payment failed (deadline by method, seller vs bank), ATM cash (what to note, partial cash), death claim (15/45 days counted from intimation, interest).
+- Corrected: late-train steps cited an Indian Railways page that doesn't cover late trains; now cite rule 13. Death-claim limit counts from intimation.
+
 ## 2026-12-23 — Portal filing helper and "I've filed it"
 - New /file-complaint/: box-by-box answers with copy buttons for EPFiGMS (both the claim-ID and no-claim-ID forms), RBI Ombudsman and Bima Bharosa, plus follow-on text for CPGRAMS and the Insurance Ombudsman. Removes characters Bima Bharosa refuses, checks character limits, warns when it is too early or too late to file.
 - Saving the complaint number sets the case status, replaces upcoming dates, offers a calendar file and prepares the next form or reminder. Linked from results, My cases, the reply checker, guides and PF pages.

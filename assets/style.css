@@ -290,3 +290,4 @@ nav a{padding:8px 11px}}
 .cs-out{margin:10px 0;padding:10px 12px;border-radius:10px;background:#fff8e6;border:1px solid #f0d99a}.cs-out .row{gap:8px;margin-top:6px}.cs-out select{max-width:100%}
 
 .cs-filed{list-style:none;padding:0;margin:8px 0;font-size:14.5px;color:var(--brand);font-weight:600}.cs-filed li{margin:3px 0}
+@media(max-width:340px){.article{overflow-wrap:anywhere}.article h1{font-size:26px}.article th,.article td{padding:6px;font-size:14px}}
