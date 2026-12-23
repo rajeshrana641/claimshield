@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-23 — 'Hospitalisation not required' page rebuilt
+- The page ranked around position 6 on 4 impressions with no clicks. Added a reply letter, doctor's certificate checklist, table by insurer wording and two reported commission orders (labelled as not binding). New title and description. Check position and clicks after 14 days.
+
 ## 2026-12-23 — Anonymous feedback form
 - New /feedback/ page: three tap questions, no text box, so no personal details can be sent. Answers are counted in GoatCounter as `cs-feedback/<clear>/<stuck>/<next>`. Linked from the homepage, results and footers; privacy page updated.
 
