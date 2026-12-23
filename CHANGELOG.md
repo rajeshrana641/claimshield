@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-23 — Official LinkedIn and YouTube profiles
+- Homepage schema (sameAs) and footer now point to linkedin.com/company/atkapaisa and youtube.com/@atkapaisa.
+
 ## 2026-12-23 — Hinglish "atka paisa kaise nikale" guide and brand name
 - New guide routes people by where the money is stuck, and covers friends, customers (MSME) and cheque bounce as information only. Homepage title and first line now lead with the brand name.
 
