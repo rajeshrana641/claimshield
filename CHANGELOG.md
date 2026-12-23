@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-23 — Hinglish "atka paisa kaise nikale" guide and brand name
+- New guide routes people by where the money is stuck, and covers friends, customers (MSME) and cheque bounce as information only. Homepage title and first line now lead with the brand name.
+
 ## 2026-12-23 — Seven pages improved from Search Console queries
 - Insurance Ombudsman (Annexure VI-A, 10-day limit), late train (TDR limits table), missing documents (reopening letter), train cancelled/AC (deadline table, short termination), payment failed (deadline by method, seller vs bank), ATM cash (what to note, partial cash), death claim (15/45 days counted from intimation, interest).
 - Corrected: late-train steps cited an Indian Railways page that doesn't cover late trains; now cite rule 13. Death-claim limit counts from intimation.
