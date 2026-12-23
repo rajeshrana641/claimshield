@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-23 — Anonymous feedback form
+- New /feedback/ page: three tap questions, no text box, so no personal details can be sent. Answers are counted in GoatCounter as `cs-feedback/<clear>/<stuck>/<next>`. Linked from the homepage, results and footers; privacy page updated.
+
 ## 2026-12-23 — Official LinkedIn and YouTube profiles
 - Homepage schema (sameAs) and footer now point to linkedin.com/company/atkapaisa and youtube.com/@atkapaisa.
 
