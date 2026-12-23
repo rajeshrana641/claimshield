@@ -3,7 +3,7 @@
    Pages: network first, saved copy when offline. Scripts/styles: saved copy first (versioned).
    The text reader (OCR) and PDF reader are saved the first time they're used.
    A shared letter is kept in this browser's cache only until the checker reads it, then deleted. */
-const VERSION = '76b9bda760';
+const VERSION = '32af4cb1e5';
 const BASE = '/';
 const CORE = [
  "/reasons/iepf-shares-dividend-claim/",
@@ -15,6 +15,8 @@ const CORE = [
  "/reasons/denied-boarding-overbooked-compensation/",
  "/reasons/flight-refund-credit-shell/",
  "/forgotten-money/",
+ "/file-complaint/",
+ "/assets/filing.js?v=7aee9c04",
  "/reasons/flight-cancelled-delayed-compensation/",
  "/assets/money.js?v=c6d2e32f",
  "/reasons/pre-existing-disease/",
@@ -54,15 +56,15 @@ const CORE = [
  "/privacy/",
  "/about/",
  "/",
- "/assets/style.css?v=f24b511e",
+ "/assets/style.css?v=05e9290d",
  "/assets/gc.js?v=50a65538",
  "/assets/referral.js?v=8f6a87d1",
- "/assets/app.js?v=81d17577",
- "/assets/wizard.js?v=d889f712",
+ "/assets/app.js?v=99b52ace",
+ "/assets/wizard.js?v=235c9dc7",
  "/assets/policy.js?v=9bf9cedb",
  "/assets/data.js?v=68cbcf00",
- "/assets/cases.js?v=9279fbd6",
- "/assets/reply.js?v=3355eaac",
+ "/assets/cases.js?v=12cc1e2f",
+ "/assets/reply.js?v=457a62ca",
  "/manifest.webmanifest",
  "/assets/icon-192.png"
 ];

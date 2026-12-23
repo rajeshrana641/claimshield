@@ -54,9 +54,18 @@
     c.status = STATUS.some(function (x) { return x[0] === c.status; }) ? c.status : "notsent";
     c.note = typeof c.note === "string" ? c.note : "";
     c.reported = typeof c.reported === "string" ? c.reported : "";
-    c.tl = (Array.isArray(c.tl) ? c.tl : []).filter(function (x) { return x && typeof x.d === "string" && parse(x.d); }).map(function (x) { return { d: x.d, t: String(x.t || ""), from: x.from }; });
+    c.tl = (Array.isArray(c.tl) ? c.tl : []).filter(function (x) { return x && typeof x.d === "string" && parse(x.d); }).map(function (x) { return { d: x.d, t: String(x.t || ""), from: x.from, st: x.st }; });
+    c.filings = (Array.isArray(c.filings) ? c.filings : []).filter(function (f) { return f && FILED[f.s] && typeof f.d === "string" && parse(f.d); }).map(function (f) { return { s: f.s, no: String(f.no || ""), d: f.d }; });
     if(typeof c.followUp!=='string'||!parse(c.followUp))delete c.followUp;
     return c;
+  }
+  var FILED = { company: "Complained to the company", epfigms: "EPFiGMS", cpgrams: "CPGRAMS", rbi: "RBI Ombudsman", bima: "Bima Bharosa", ombudsman: "Insurance Ombudsman" };
+  var CAN_FILE = ["pf", "pay", "loan", "credit", "health", "life"];
+  function filedLines(c) { return (c.filings || []).map(function (f) { return FILED[f.s] + (f.s === "company" ? "" : " – filed") + " " + fmt(parse(f.d)) + (f.no ? ", no. " + f.no : ""); }); }
+  function filedBox(c) {
+    var l = filedLines(c), go = CAN_FILE.indexOf(c.type) >= 0 && !done(c), u = "/file-complaint/?case=" + encodeURIComponent(c.id);
+    return (l.length ? '<ul class="cs-filed">' + l.map(function (x) { return "<li>✓ " + esc(x) + "</li>"; }).join("") + "</ul>" : "") +
+      (go ? '<div class="row"><a class="btn" href="' + esc(u) + '">' + (l.length ? "Next form or reminder" : "Fill the official form") + '</a><a class="btn ghost" href="' + esc(u) + '#filed">I\'ve filed it</a></div>' : "");
   }
   function load() { try { var l = JSON.parse(localStorage.getItem(CASES) || "[]"); return Array.isArray(l) ? l.map(clean).filter(Boolean) : []; } catch (e) { return []; } }
   function store(l) { try { localStorage.setItem(CASES, JSON.stringify(l)); return true; } catch (e) { return false; } }
@@ -67,7 +76,7 @@
 
   /* the next deadline still ahead; if all have passed, the last one (shown as overdue) */
   function next(c) {
-    var t = today(), tl = (c.tl || []).map(function (x) { return { d: parse(x.d), t: x.t }; }).filter(function (x) { return x.d; });
+    var t = today(), tl = (c.tl || []).filter(function (x) { return x.from !== "filing"; }).map(function (x) { return { d: parse(x.d), t: x.t }; }).filter(function (x) { return x.d; });
     tl.sort(function (a, b) { return a.d - b.d; });
     var up = tl.filter(function (x) { return x.d >= t; })[0];
     if (up) return { d: up.d, t: up.t, days: Math.round((up.d - t) / DAY), over: false };
@@ -93,7 +102,7 @@
     var dates = c.tl.slice().sort(function (a,b) { return a.d.localeCompare(b.d); });
     return [c.title, c.who, status ? status[1] : "", "", "Saved timeline (check dates against original records)",
       dates.map(function (x) { return x.d + " — " + x.t; }).join("\n") || "No dates saved",
-      "", "My notes", note || "No notes", "", "Personal copy. Review and redact private details before sharing."
+      "", "Complaint numbers", filedLines(c).join("\n") || "None saved", "", "My notes", note || "No notes", "", "Personal copy. Review and redact private details before sharing."
     ].join("\n");
   }
   function followUp(el,c) {
@@ -197,7 +206,7 @@
         (n.over ? '<p class="small">All the dates for this case have passed. If you still have no answer, escalate now – <a href="/reply-check/?case=' + esc(c.id) + '">check what to do next</a>.</p>' : "");
       return '<article class="cs-card" data-id="' + esc(c.id) + '">' +
         '<div class="cs-head"><h2>' + esc(c.title) + "</h2>" + (c.level && LEVEL[c.level] ? '<span class="cs-lvl v-' + esc(c.level) + '">' + LEVEL[c.level] + "</span>" : "") + "</div>" +
-        (c.who ? '<p class="muted">' + esc(c.who) + "</p>" : "") + when + outcomeBox(c) +
+        (c.who ? '<p class="muted">' + esc(c.who) + "</p>" : "") + when + filedBox(c) + outcomeBox(c) +
         '<label class="small">Where things stand<select class="cs-status">' + STATUS.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === c.status ? " selected" : "") + ">" + s[1] + "</option>"; }).join("") + "</select></label>" +
         '<label class="small">My notes (complaint numbers, who I spoke to)<textarea class="cs-note" rows="2" maxlength="2000">' + esc(c.note || "") + "</textarea></label>" +
         '<div class="row"><button type="button" class="btn ghost cs-open">' + (c.type === "money" ? "Open my money plan" : "Open in checker") + '</button><a class="btn ghost" href="/reply-check/?case=' + esc(c.id) + '">They replied – check it</a><button type="button" class="btn ghost cs-summary">Download private summary (.txt)</button><button type="button" class="linkbtn cs-del">Delete</button></div>' +
@@ -248,7 +257,7 @@
     var ev = [];
     load().filter(function (c) { return !done(c); }).forEach(function (c) {
       (c.tl || []).forEach(function (x, i) {
-        var d = parse(x.d); if (!d || d < t) return;
+        var d = parse(x.d); if (!d || d < t || x.from === "filing") return;
         var ds = x.d.replace(/-/g, ""), de = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1), dn = de.getFullYear() + ("0" + (de.getMonth() + 1)).slice(-2) + ("0" + de.getDate()).slice(-2);
         var txt = function (s) { return String(s).replace(/[\\;,]/g, function (m) { return "\\" + m; }).replace(/\n/g, "\\n"); };
         ev.push(["BEGIN:VEVENT", "UID:" + c.id + "-" + i + "@atkapaisa.com", "DTSTAMP:" + stamp, "DTSTART;VALUE=DATE:" + ds, "DTEND;VALUE=DATE:" + dn,
@@ -497,7 +506,7 @@ const evidenceZip=async function(files){
     });
     $("casesWipe").addEventListener("click", function () {
       if (!confirm("Delete all saved cases from this phone?")) return;
-      try { localStorage.removeItem(CASES); localStorage.removeItem(KEY); } catch (x) {}
+      try { localStorage.removeItem(CASES); localStorage.removeItem(KEY); localStorage.removeItem("atkapaisa-filing"); } catch (x) {}
       track("cs-cases-wipe"); render();
     });
   }

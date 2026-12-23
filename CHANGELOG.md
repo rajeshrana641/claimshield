@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23 — Portal filing helper and "I've filed it"
+- New /file-complaint/: box-by-box answers with copy buttons for EPFiGMS (both the claim-ID and no-claim-ID forms), RBI Ombudsman and Bima Bharosa, plus follow-on text for CPGRAMS and the Insurance Ombudsman. Removes characters Bima Bharosa refuses, checks character limits, warns when it is too early or too late to file.
+- Saving the complaint number sets the case status, replaces upcoming dates, offers a calendar file and prepares the next form or reminder. Linked from results, My cases, the reply checker, guides and PF pages.
+- Saving a case again from the checker no longer drops its follow-up date, outcome, reply dates or complaint numbers. Claims with different claim or transaction numbers are saved separately.
+- Form fields read from the live EPFiGMS and Bima Bharosa forms; RBI fields from the form annexed to the 2026 scheme (the portal itself could not be opened for checking). Nothing is sent to any server.
+
 ## 2026-12-22 — HR pilot pricing
 - Show ₹2,999 once and scope before the email request. Track cs-hr-offer-2999 separately from email opens.
 

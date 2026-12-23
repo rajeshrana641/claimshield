@@ -1243,6 +1243,7 @@
     h += '<div class="tabs" role="tablist">' + L.map(function (x, i) { return '<button type="button" class="tab' + (i ? "" : " on") + '" data-t="' + i + '">' + (i + 1) + ". " + x[0] + "</button>"; }).join("") + "</div>";
     h += '<textarea id="letterOut" rows="18" spellcheck="true" aria-label="Letter text – edit before sending"></textarea>';
     var toAddr = sendTo(c);
+    if (FILE_AT[c.type]) h += '<div class="pack"><div><b>📝 Filing on ' + FILE_AT[c.type] + '?</b><p class="small">See what goes in each box of the official form, with a Copy button for each. Then save your complaint number to get the next date.</p></div><button class="btn" type="button" id="fileBtn">Fill the official form</button></div>';
     h += '<div class="pack"><div><b>📦 Your claim pack</b><p class="small">One printable file with everything: the letter, your deadlines, what to attach and a log of what you sent. Print it or save it as PDF – that\'s your whole case in one place.</p></div><button class="btn" type="button" id="packBtn">Get my claim pack</button></div>';
     h += '<div class="row"><button class="btn" type="button" id="shareBtn">Share / send</button>' + (toAddr ? '<a class="btn ghost" id="mailBtn" href="#">✉️ Email to ' + esc(toAddr) + "</a>" : "") + '<button class="btn ghost" type="button" id="copyBtn">Copy</button><button class="btn ghost" type="button" id="dlBtn">Download .txt</button><button class="btn ghost" type="button" id="printBtn">Print / save PDF</button></div>';
     h += '<p class="attach-nudge">📎 <b>Attaching documents to this complaint?</b> Portals and emails often limit file size. <a class="item-tool" href="' + VP + 'merge-pdf/" target="_blank" rel="noopener" data-h="letter-merge-pdf/">Combine them into one PDF</a> · <a class="item-tool" href="' + VP + 'compress-pdf/" target="_blank" rel="noopener" data-h="letter-compress-pdf/">shrink it</a> · <a class="item-tool" href="' + VP + 'sign-pdf/" target="_blank" rel="noopener" data-h="letter-sign-pdf/">sign the letter</a> – free, on your device.</p>';
@@ -1250,9 +1251,13 @@
     h += reportBox(c);
     $("result").innerHTML = h; $("result").hidden = false; $("outcome").hidden = false; setOutcome(c.type); bindReport(c); bindReminder(c);
     $("saveCaseBtn").addEventListener("click", function () {
-      var r; try { r = saveCase(c, ev, tl); } catch (e) { $("saveCaseNote").textContent = "Couldn't save on this phone (private browsing may block it)."; return; }
+      var r; try { r = saveCase(c, ev, tl, L).how; } catch (e) { $("saveCaseNote").textContent = "Couldn't save on this phone (private browsing may block it)."; return; }
       $("saveCaseNote").innerHTML = (r === "updated" ? "Updated in" : "Saved to") + ' <a href="/cases/">My cases</a> on this phone.';
       $("saveCaseBtn").disabled = true; track("cs-case-" + r + "/" + c.type);
+    });
+    if ($("fileBtn")) $("fileBtn").addEventListener("click", function () {
+      var r; try { r = saveCase(c, ev, tl, L); } catch (e) { track("cs-file-nosave"); location.href = "/file-complaint/?for=" + FILE_GROUP[c.type]; return; }
+      track("cs-file-from-result/" + c.type); location.href = "/file-complaint/?case=" + encodeURIComponent(r.id);
     });
     document.querySelectorAll("#result .ct-link").forEach(function (l) { l.addEventListener("click", function () { track("cs-contact/" + l.getAttribute("data-ct").replace(/[^a-z0-9]+/gi, "-").toLowerCase()); }); });
     document.querySelectorAll("#result .hl-btn, #result .item-tool").forEach(function (l) { l.addEventListener("click", function () { track("cs-to-vpb/" + l.getAttribute("data-h").replace(/\//g, "")); }); });
@@ -1438,16 +1443,28 @@
   var CASES = "atkapaisa-cases";
   function iso(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   function caseWho(c) { return c.type === "flight" ? [c.airline, c.flightNo, c.fPnr ? "PNR " + c.fPnr : ""].filter(Boolean).join(" · ") : c.type === "train" ? (c.trainNo ? "Train " + c.trainNo : "") + (c.pnr ? " · PNR " + c.pnr : "") : c.insurer && !/Other/.test(c.insurer) ? c.insurer : c.bank || c.lender || c.employer || (c.type === "pf" ? "EPFO" : ""); }
-  function saveCase(c, ev, tl) {
+  var FILE_AT = { pf: "the EPFO portal (EPFiGMS)", pay: "the RBI Ombudsman portal", loan: "the RBI Ombudsman portal", credit: "the RBI Ombudsman portal", health: "Bima Bharosa", life: "Bima Bharosa" };
+  var FILE_GROUP = { pf: "pf", pay: "rbi", loan: "rbi", credit: "rbi", health: "ins", life: "ins" };
+  /* two claims with the same company and problem are the same case unless their claim / transaction numbers differ */
+  function sameRef(a, b) { return ["claimNo", "txnRef", "policyNo"].every(function (k) { var x = String((a || {})[k] || "").trim().toLowerCase(), y = String((b || {})[k] || "").trim().toLowerCase(); return !x || !y || x === y; }); }
+  function saveCase(c, ev, tl, L) {
     var list = []; try { list = JSON.parse(localStorage.getItem(CASES) || "[]"); } catch (e) {}
+    if (!Array.isArray(list)) list = [];
     var who = caseWho(c), now = Date.now();
     var rec = { id: "c" + now.toString(36), created: now, updated: now, type: c.type, reason: c.reason, title: c.reasonName || CS.TYPE_LABEL[c.type] || c.type,
       who: who, level: ev.level, status: "notsent", tl: tl.map(function (x) { return { d: iso(x.d), t: x.t.replace(/<[^>]+>/g, "") }; }), v: formValues() };
-    var same = list.filter(function (x) { return x.type === rec.type && x.reason === rec.reason && x.who === rec.who; })[0];
-    if (same) { rec.id = same.id; rec.created = same.created; rec.status = same.status; rec.note = same.note; list = list.map(function (x) { return x.id === same.id ? rec : x; }); }
+    /* for the filing helper: the reasons in plain sentences, the day they were worked out, and what to ask for */
+    rec.g = ev.pts.filter(function (p) { return p.l; }).map(function (p) { return p.l; }); rec.gOn = iso(c.today);
+    var rl = (L || []).map(function (x) { return (/^Relief sought: (.+)$/m.exec(x[1]) || [])[1]; }).filter(Boolean)[0]; if (rl) rec.relief = rl;
+    var same = list.filter(function (x) { return x && x.type === rec.type && x.reason === rec.reason && x.who === rec.who && sameRef(x.v, rec.v); })[0];
+    if (same) { rec.id = same.id; rec.created = same.created; rec.status = same.status; rec.note = same.note;
+      ["followUp", "reported", "filings", "reply", "file", "fileText"].forEach(function (k) { if (same[k] !== undefined) rec[k] = same[k]; });
+      /* once a complaint is filed or answered, the dates follow from that, not from the checker */
+      if ((Array.isArray(same.filings) && same.filings.length || same.reply) && Array.isArray(same.tl)) rec.tl = same.tl;
+      list = list.map(function (x) { return x.id === same.id ? rec : x; }); }
     else list.unshift(rec);
     localStorage.setItem(CASES, JSON.stringify(list.slice(0, 50)));
-    return same ? "updated" : "saved";
+    return { how: same ? "updated" : "saved", id: rec.id };
   }
   function restore() {
     try {
@@ -1485,7 +1502,7 @@
     $("cs-x").onclick = function () { try { localStorage.setItem("cs-noinstall", "1"); } catch (e) {} b.remove(); };
   }
   function wipe() {
-    try { localStorage.removeItem(KEY); localStorage.removeItem(CASES); } catch (e) {}
+    try { localStorage.removeItem(KEY); localStorage.removeItem(CASES); localStorage.removeItem("atkapaisa-filing"); } catch (e) {}
     if (window.caches) caches.delete("cs-share");
     document.querySelectorAll("#checker input, #checker textarea").forEach(function (e) { if (e.type === "radio") e.checked = false; else if (e.type !== "file") e.value = ""; else e.value = null; });
     $("result").hidden = true; $("resumeNote").hidden = true; $("outcome").hidden = true;

@@ -203,10 +203,14 @@
             if (a.opens && a.opens >= t0) c.tl.push({ d: isoOf(a.opens), t: "No reply by now? You can escalate from today.", from: "reply" });
             if (a.deadline) c.tl.push({ d: isoOf(a.deadline.d), t: a.deadline.t, from: "reply" });
           }
+          /* the filing helper needs the date of the company's reply for the RBI / Ombudsman time limit */
+          if (!o.noReply && o.replied) { var fl = Array.isArray(c.filings) ? c.filings : []; c.reply = { d: isoOf(o.replied), kind: a.kind, s: fl.length ? fl[fl.length - 1].s : "company" }; }
+          /* the complaint date typed here is the one RBI and the Ombudsman count from */
+          if (o.complained && /^(insurance|bank|loan|credit)$/.test(o.type) && !(Array.isArray(c.filings) && c.filings.length)) c.filings = [{ s: "company", no: o.ref, d: isoOf(o.complained) }];
           c.updated = Date.now();
         });
         localStorage.setItem(CASES, JSON.stringify(list));
-        $("rcSaveNote").innerHTML = 'Saved. <a href="/cases/">Open My cases</a>'; sv.disabled = true; track("cs-reply-saved");
+        $("rcSaveNote").innerHTML = 'Saved. <a href="/cases/">Open My cases</a>' + (a.canEscalate && /^(insurance|bank|loan|credit|pf)$/.test(o.type) ? ' or <a href="/file-complaint/?case=' + encodeURIComponent(current.id) + '">fill the next form</a>' : ""); sv.disabled = true; track("cs-reply-saved");
       } catch (e) { $("rcSaveNote").textContent = "Couldn't save on this phone."; }
     };
     out.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -219,6 +223,8 @@
     if (current) {
       $("rcType").value = fromCaseType(current.type);
       $("rcWho").value = current.who || "";
+      var fs = (Array.isArray(current.filings) ? current.filings : []).filter(function (f) { return f && (f.s === "company" || f.s === "epfigms") && parse(f.d); })[0];
+      if (fs) { $("rcComplained").value = fs.d; $("rcRef").value = fs.no || ""; }
       $("rcCaseNote").hidden = false; $("rcCaseNote").innerHTML = "Checking a reply for your saved case: <b>" + esc(current.title) + "</b>" + (current.who ? " – " + esc(current.who) : "") + ".";
     }
     var sync = function () { $("rcReplyBox").hidden = $("rcNoReply").checked; };
