@@ -29,7 +29,7 @@ test("finder links every detailed guide, and guides link back", () => {
 
 test("shared analytics separates production page views and does not include preview hosts", () => {
   const vm = require("node:vm");
-  for (const [host, expected] of [["atkapaisa.com", "atkapaisa.com/guides/"], ["www.atkapaisa.com", "atkapaisa.com/guides/"], ["localhost", null], ["rajeshrana641.github.io", null]]) {
+  for (const [host, expected] of [["atkapaisa.com", "atkapaisa.com/guides/"], ["www.atkapaisa.com", "atkapaisa.com/guides/"], ["localhost", null], ["example.github.io", null]]) {
     const context = { window: {}, location: { hostname: host } };
     vm.runInNewContext(read("assets/gc.js"), context);
     assert.equal(context.window.goatcounter.path("/guides/"), expected);
@@ -47,13 +47,7 @@ test("recovery journey connects existing tools using fixed entry points", () => 
   }
   assert.ok(cases.includes('href="/reply-check/" data-goatcounter-click="cs-case-reply"'));
   assert.ok(reply.includes('href="/cases/" data-goatcounter-click="cs-reply-cases"'));
-  const links=[...cases.matchAll(/href="(https:\/\/visaphotobooth\.com\/[^"]+)"[^>]+data-goatcounter-click="cs-case-(?:evidence|compress)"/g)];
-  assert.equal(links.length,2);
-  for(const m of links){
-    const u=new URL(m[1].replaceAll("&amp;","&"));
-    assert.deepEqual([...u.searchParams.keys()],["utm_source","utm_medium","utm_campaign"]);
-    assert.equal(u.searchParams.get("utm_source"),"atkapaisa");
-  }
+  assert.doesNotMatch(cases,/visaphoto/i);
 });
 
 test("Hindi UPI guide has valid reciprocal language alternates and private public-only sharing", () => {

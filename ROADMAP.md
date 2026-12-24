@@ -7,7 +7,7 @@ notice posted on 19 Dec was withdrawn the same day; post a fresh 2–4 week noti
 The plan below is kept for when that happens.
 
 ### Earlier plan (19 Dec 2026, superseded on timing)
-**Owner directive (19 Dec 2026):** monetise atkapaisa.com and visaphotobooth.com within 2 months – deadline
+**Owner directive (19 Dec 2026):** monetise atkapaisa.com and the other site within 2 months – deadline
 **19 Feb 2027**. Claude runs both sites as CEO; the owner only does steps that need his identity (sign-ups, bank/KYC).
 
 **Rules (keep the site's promises on /about/):**
@@ -22,7 +22,7 @@ The plan below is kept for when that happens.
 
 **Plan**
 - [ ] (at threshold) ads notice on /about/ ("How it is paid for") and /privacy/ (Google cookies, EU/UK consent, no case data).
-- [ ] Owner (now): add atkapaisa.com as a site in the same Google AdSense account as visaphotobooth.com; send
+- [ ] Owner (now): add atkapaisa.com as a site in the same Google AdSense account as the other site; send
       the ca-pub ID. AdSense review takes days to weeks – apply first, it is the slowest step.
 - [ ] Claude, on approval: AdSense script + ads.txt on guide/reason pages only; widen the CSP **only on those
       pages** for Google ad hosts; keep the strict CSP on the checker pages; Google-certified consent

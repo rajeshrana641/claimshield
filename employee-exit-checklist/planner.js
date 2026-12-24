@@ -15,13 +15,13 @@ function refresh(){
  by('print').disabled=!spec;by('request').hidden=!spec;by('invalid').hidden=!!spec;
  const brief='Hello AtkaPaisa, we’re interested in the ₹2,999 one-time HR page pilot. Please confirm timing and next steps.'+'\n'+spec+'\nTeam size: '+label('volume');
  by('brief').value=spec?brief:'';
- by('email').href='mailto:contact@visaphotobooth.com?subject='+encodeURIComponent('AtkaPaisa | HR pilot 2999')+'&body='+encodeURIComponent(brief);
+ by('email').href='https://www.linkedin.com/company/atkapaisa/';
  by('msg').textContent='';
 }
 document.addEventListener('input',refresh);
 by('print').onclick=()=>{track('print-intent');window.print()};
 by('email').onclick=()=>track('email-open');
-by('copy').onclick=async()=>{try{await navigator.clipboard.writeText(by('brief').value);by('msg').textContent='Copied. Paste into your email app.';track('brief-copied')}catch{by('brief').select();by('msg').textContent='Copy the selected text manually.'}};
+by('copy').onclick=async()=>{try{await navigator.clipboard.writeText(by('brief').value);by('msg').textContent='Copied. Paste it into a LinkedIn message to AtkaPaisa.';track('brief-copied')}catch{by('brief').select();by('msg').textContent='Copy the selected text manually.'}};
 refresh();
 for(const btn of document.querySelectorAll('[data-copy]'))btn.onclick=async()=>{const el=by(btn.dataset.copy);try{await navigator.clipboard.writeText(el.value);by('copied').textContent='Copied.';track('share-'+el.id)}catch{el.select();by('copied').textContent='Copy the selected text.'}};
 

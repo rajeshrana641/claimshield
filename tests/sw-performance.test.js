@@ -38,7 +38,7 @@ function setup({oldCache=false, noPreload=false, failFetch=false}={}) {
     async keys(){return [...stores.keys()]},
     async delete(key){return stores.delete(key)}
   };
-  const old=oldCache?makeCache(origin.includes('atkapaisa')?'cs-pages-old':'vpb-pages-old'):null;
+  const old=oldCache?makeCache(origin.includes('atkapaisa')?'cs-pages-old':'pages-old'):null;
   if(old) for(const u of core.filter(u=>u.includes('?v='))) old.put(u,res('old-versioned'));
   const self={location:{href:origin+'/sw.js'},registration:noPreload?{}:{navigationPreload:{async enable(){enabled++}}},clients:{async claim(){claimed++}},async skipWaiting(){skipped++},addEventListener(name,fn){handlers[name]=fn}};
   const context={self,location:{origin},caches,URL,Request:Req,Response:{error:()=>({error:true})},setTimeout:()=>0,fetch:async req=>{network.push(key(req));if(failFetch)throw Error('offline');return res('network')}};

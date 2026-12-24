@@ -46,12 +46,12 @@ test("finder: nominee step is skipped for your own money; locker is only offered
 });
 test("plan: deceased bank claim cites the 15-day rule and Bank Rate + 4%, with the simplified no-nominee route", () => {
   const w = page(), M = w.AtkaPaisaMoney;
-  const p = M.plan("bank", { who: "late", nominee: "no", holder: "R. Rana", me: "Rajesh", rel: "son", today: new Date(2026, 11, 20) });
+  const p = M.plan("bank", { who: "late", nominee: "no", holder: "A. Sample", me: "Asha", rel: "son", today: new Date(2026, 11, 20) });
   assert.match(p.rule, /15 calendar days/);
   assert.match(p.rule, /Bank Rate \+ 4%/);
   assert.match(p.rule, /at least ₹15 lakh/);
-  assert.match(p.letter[1], /Name of the deceased: R\. Rana/);
-  assert.match(p.letter[1], /Rajesh/);
+  assert.match(p.letter[1], /Name of the deceased: A\. Sample/);
+  assert.match(p.letter[1], /Asha/);
   assert.ok(p.need.some((n) => /Legal heir certificate/.test(n)));
 });
 test("plan: own bank money → UDGAM search inputs and claim at the branch; no deceased wording", () => {
@@ -136,17 +136,13 @@ test("direct email: known grievance address is used; subject comes from the lett
   assert.equal(AP.sendTo(kase("flight", "f_cancel", {})), null);
 });
 
-test("VisaPhotoBooth nudges: claim papers row and per-document tools, opening in a new tab", () => {
+test("claim papers are listed without links to other sites", () => {
   const w = page();
   w.document.querySelector('input[name="mfWho"][value="late"]').checked = true;
   pick(w, "mfAsset", "bank"); pick(w, "mfAsset", "locker");
   w.AtkaPaisaMoney.render();
-  const links = Array.from(w.document.querySelectorAll('#mfResult a[href^="https://visaphotobooth.com/"]'));
-  const hrefs = links.map((a) => a.getAttribute("href"));
-  ["passport-size-photo/", "watermark-id-copy/", "photos-to-pdf/", "sign-pdf/"].forEach((t) => assert.ok(hrefs.some((h) => h.endsWith(t)), t));
-  assert.ok(links.every((a) => a.target === "_blank" && /noopener/.test(a.rel)));
-  links[0].click();
-  assert.ok(w.goatcounter.events.some((e) => /^mf-to-vpb\//.test(e)));
+  assert.ok(w.document.querySelectorAll("#mfResult ul.check li").length > 3);
+  assert.doesNotMatch(w.document.querySelector("#mfResult").innerHTML, /visaphoto/i);
 });
 
 function casesPage(list) {
