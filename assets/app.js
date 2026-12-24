@@ -152,7 +152,17 @@
     if (t.length < 15) { note("Couldn't read any text " + how + ". Type the reason line from the letter or SMS instead."); return; }
     $("letterText").value = t.slice(0, 6000); detectAll(true);
   }
+  function fileNudge(f) {
+    var el = $("fileNudge");
+    if (!el) { el = document.createElement("p"); el.id = "fileNudge"; el.className = "attach-nudge"; $("detectNote").insertAdjacentElement("afterend", el); }
+    var isPdf = /pdf/.test(f.type) || /\.pdf$/i.test(f.name), big = f.size > 2 * 1024 * 1024;
+    var t = isPdf ? (big ? ["compress-pdf/", "This PDF is " + (f.size / 1048576).toFixed(1) + " MB. Complaint portals often reject big files –", "shrink it for free"] : ["merge-pdf/", "Have more papers for this case?", "Combine them into one PDF"])
+      : ["photos-to-pdf/", "Photographed your bills or letter?", "Turn the photos into one PDF"];
+    el.innerHTML = "📎 " + t[1] + ' <a class="item-tool" href="https://visaphotobooth.com/' + t[0] + '" target="_blank" rel="noopener">' + t[2] + " →</a> <span class=\"muted small\">(VisaPhotoBooth, stays on your device)</span>";
+    el.querySelector("a").addEventListener("click", function () { track("cs-to-vpb/upload-" + t[0].replace(/\//g, "")); });
+  }
   function readFile(f) {
+    try { fileNudge(f); } catch (e) {}
     track("cs-file/" + (/pdf/.test(f.type) || /\.pdf$/i.test(f.name) ? "pdf" : "image"));
     if (/pdf/.test(f.type) || /\.pdf$/i.test(f.name)) {
       note("Reading the PDF on your device…");
@@ -1213,7 +1223,18 @@
       return;
     }
     h += reminderBox(c);
-    h += "<h3>Gather these</h3><ul class=\"check\">" + ev.gather.map(function (g) { return "<li>" + esc(g) + "</li>"; }).join("") + "</ul>";
+    var VP = "https://visaphotobooth.com/";
+    var itemTool = function (g) {
+      if (/ticket|boarding pass|screenshot|sms|cancellation (sms|confirmation)/i.test(g)) return ["photos-to-pdf/", "Screenshots → one PDF"];
+      if (/aadhaar|pan\b|bank statement|passbook|cheque|credit report|statement or app screenshot|account statement/i.test(g)) return ["redact-document/", "Hide account / Aadhaar numbers first"];
+      if (/pay slips|relieving|offer letter|sanction letter|closure|sale deed/i.test(g)) return ["merge-pdf/", "Combine these into one PDF"];
+      if (/bill|receipt|discharge|report|prescription|certificate/i.test(g)) return ["photos-to-pdf/", "Photos of these → one PDF"];
+      return null;
+    };
+    h += "<h3>Gather these</h3><ul class=\"check\">" + ev.gather.map(function (g) { var t = itemTool(g); return "<li>" + esc(g) + (t ? ' <a class="item-tool" href="' + VP + t[0] + '" target="_blank" rel="noopener" data-h="item-' + t[0] + '">' + t[1] + " →</a>" : "") + "</li>"; }).join("") + "</ul>";
+    if (c.type !== "train") h += '<div class="helpers"><b>Get your documents ready</b> <span class="muted small">– free tools on VisaPhotoBooth, files stay on your device</span><div class="hl-row">' +
+      [["photos-to-pdf/", "📷", "Photos of bills → one PDF"], ["merge-pdf/", "🗂️", "Combine PDFs into one"], ["compress-pdf/", "📉", "Shrink a PDF under the upload limit"], ["redact-document/", "🙈", "Hide Aadhaar / account numbers"]]
+      .map(function (x) { return '<a class="hl-btn" href="' + VP + x[0] + '" target="_blank" rel="noopener" data-h="' + x[0] + '"><span>' + x[1] + "</span>" + x[2] + "</a>"; }).join("") + "</div></div>";
     h += '<h3>Your deadlines</h3><ol class="tl">' + tl.map(function (x) { return "<li><b>" + fmt(x.d) + "</b> – " + x.t + "</li>"; }).join("") + "</ol>";
     h += '<p><button class="btn ghost" id="icsBtn" type="button">Add these reminders to my calendar</button></p>';
     h += '<div class="savecase"><button class="btn" id="saveCaseBtn" type="button">📌 Save to My cases</button> <span class="muted small" id="saveCaseNote">Keeps the deadlines and lets you track replies – only on this phone. <a href="/cases/">My cases</a></span></div>';
@@ -1225,6 +1246,7 @@
     if (FILE_AT[c.type]) h += '<div class="pack"><div><b>📝 Filing on ' + FILE_AT[c.type] + '?</b><p class="small">See what goes in each box of the official form, with a Copy button for each. Then save your complaint number to get the next date.</p></div><button class="btn" type="button" id="fileBtn">Fill the official form</button></div>';
     h += '<div class="pack"><div><b>📦 Your claim pack</b><p class="small">One printable file with everything: the letter, your deadlines, what to attach and a log of what you sent. Print it or save it as PDF – that\'s your whole case in one place.</p></div><button class="btn" type="button" id="packBtn">Get my claim pack</button></div>';
     h += '<div class="row"><button class="btn" type="button" id="shareBtn">Share / send</button>' + (toAddr ? '<a class="btn ghost" id="mailBtn" href="#">✉️ Email to ' + esc(toAddr) + "</a>" : "") + '<button class="btn ghost" type="button" id="copyBtn">Copy</button><button class="btn ghost" type="button" id="dlBtn">Download .txt</button><button class="btn ghost" type="button" id="printBtn">Print / save PDF</button></div>';
+    h += '<p class="attach-nudge">📎 <b>Attaching documents to this complaint?</b> Portals and emails often limit file size. <a class="item-tool" href="' + VP + 'merge-pdf/" target="_blank" rel="noopener" data-h="letter-merge-pdf/">Combine them into one PDF</a> · <a class="item-tool" href="' + VP + 'compress-pdf/" target="_blank" rel="noopener" data-h="letter-compress-pdf/">shrink it</a> · <a class="item-tool" href="' + VP + 'sign-pdf/" target="_blank" rel="noopener" data-h="letter-sign-pdf/">sign the letter</a> – free, on your device.</p>';
     h += '<p class="muted small">Where to send: ' + WHERE[c.type === "life" ? "health" : c.type] + "</p>";
     h += reportBox(c);
     $("result").innerHTML = h; $("result").hidden = false; $("outcome").hidden = false; setOutcome(c.type); bindReport(c); bindReminder(c);
@@ -1238,6 +1260,7 @@
       track("cs-file-from-result/" + c.type); location.href = "/file-complaint/?case=" + encodeURIComponent(r.id);
     });
     document.querySelectorAll("#result .ct-link").forEach(function (l) { l.addEventListener("click", function () { track("cs-contact/" + l.getAttribute("data-ct").replace(/[^a-z0-9]+/gi, "-").toLowerCase()); }); });
+    document.querySelectorAll("#result .hl-btn, #result .item-tool").forEach(function (l) { l.addEventListener("click", function () { track("cs-to-vpb/" + l.getAttribute("data-h").replace(/\//g, "")); }); });
 
     var cur = 0, out = $("letterOut"); out.value = L[0][1];
     var drafts = L.map(function (x) { return x[1]; });
@@ -1291,6 +1314,7 @@
       "<h2>3. Attach these</h2><ul class='chk'>" + ev.gather.map(function (g) { return "<li>☐ " + esc(g) + "</li>"; }).join("") + "</ul>" +
       "<h2>4. Your deadlines</h2><table><tr><th>Date</th><th>What to do</th><th>Done?</th></tr>" + tl.map(function (x) { return "<tr><td>" + esc(fmt(x.d)) + "</td><td>" + esc(strip(x.t)) + "</td><td></td></tr>"; }).join("") + "</table>" +
       "<h2>5. Log of what you sent and heard back</h2><table><tr><th>Date</th><th>Sent to / heard from</th><th>Complaint / reference no.</th><th>What they said</th></tr>" + "<tr><td></td><td></td><td></td><td></td></tr>".repeat(6) + "</table>" +
+      "<p class='m'>Need clean copies to attach? Free tools that keep files on your phone: visaphotobooth.com/photos-to-pdf/ (photos → PDF), /merge-pdf/, /compress-pdf/, /redact-document/ (hide Aadhaar / account numbers), /sign-pdf/.</p>" +
       "<p class='m'>Keep this with copies of everything you send. Track replies and get the next step at atkapaisa.com/cases/ (My cases – saved on your phone only). AtkaPaisa is a free self-help tool, not a law firm, and this is not legal advice.</p></body></html>";
     w.document.write(html); w.document.close();
     return true;

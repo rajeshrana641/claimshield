@@ -344,6 +344,7 @@
     else if (b.how === "type") h += '<input type="text" id="' + id + '" data-k="' + b.k + '"' + (b.mode ? ' inputmode="' + b.mode + '"' : "") + ' autocomplete="off" aria-labelledby="' + id + 'l" value="' + esc(v) + '">';
     if (b.how === "area") h += '<p class="small fc-count"></p>';
     if (b.hint) h += '<p class="hint">' + esc(b.hint) + "</p>";
+    if (b.files) h += '<p class="hint">Too big, or a photo? <a href="https://visaphotobooth.com/photos-to-pdf/" target="_blank" rel="noopener">Photos to PDF</a> · <a href="https://visaphotobooth.com/compress-pdf/" target="_blank" rel="noopener">Shrink a PDF</a> · <a href="https://visaphotobooth.com/redact-document/" target="_blank" rel="noopener">Hide account numbers</a></p>';
     if (b.how === "type" || b.how === "area") h += '<div class="fc-act"><button type="button" class="btn ghost fc-copy">Copy</button>' + (b.how === "area" ? '<button type="button" class="linkbtn fc-reset" hidden>Undo my edits</button>' : "") + "</div>";
     return h + '<p class="small fc-msg" role="status"></p></li>';
   }

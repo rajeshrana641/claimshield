@@ -15,7 +15,16 @@
   function track(p) { try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: p, title: p, event: true }); } catch (e) {} }
   var fmt = function (d) { return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }); };
   var addDays = function (d, n) { var x = new Date(d.getTime()); x.setDate(x.getDate() + n); return x; };
-  function needLi(n) { return "<li>" + esc(n) + "</li>"; }
+  var VP = "https://visaphotobooth.com/";
+  /* the right free VisaPhotoBooth tool for a document the claim needs (files stay on the phone) */
+  function tool(n) {
+    if (/passport-size photo/i.test(n)) return ["passport-size-photo/", "Make it free"];
+    if (/death certificate|passbook|receipt|bond|certificates|salary slips|statement/i.test(n)) return ["photos-to-pdf/", "Photos → one PDF"];
+    if (/kyc|pan|aadhaar|id and address/i.test(n)) return ["watermark-id-copy/", "Safe ID copy (watermarked)"];
+    if (/cheque|bank proof|bank details/i.test(n)) return ["redact-document/", "Hide extra numbers"];
+    return null;
+  }
+  function needLi(n) { var t = tool(n); return "<li>" + esc(n) + (t ? ' <a class="item-tool vpb" href="' + VP + t[0] + '" target="_blank" rel="noopener" data-h="' + t[0] + '">' + t[1] + " →</a>" : "") + "</li>"; }
   var A = function (u, t, cls) { return '<a class="' + (cls || "btn ghost go") + '" href="' + u + '" target="_blank" rel="noopener">' + t + " →</a>"; };
 
   var ASSETS = ["bank", "insurance", "mf", "shares", "pf", "locker"];
@@ -168,6 +177,9 @@
         "<h4>Keep ready</h4><ul class=\"check\">" + p.need.map(needLi).join("") + "</ul>" +
         (p.rule ? '<p class="small"><b>The rule on your side:</b> ' + p.rule + "</p>" : "") + "</section>";
     });
+    h += '<div class="helpers"><b>Get your claim papers ready</b> <span class="muted small">– free tools on VisaPhotoBooth, files stay on your phone</span><div class="hl-row">' +
+      [["passport-size-photo/", "🧑", "Passport-size photo for claim forms"], ["watermark-id-copy/", "🪪", "Safe copy of Aadhaar / PAN"], ["photos-to-pdf/", "📷", "Certificates & passbooks → one PDF"], ["sign-pdf/", "✍️", "Sign a letter or form"]]
+      .map(function (x) { return '<a class="hl-btn vpb" href="' + VP + x[0] + '" target="_blank" rel="noopener" data-h="' + x[0] + '"><span>' + x[1] + "</span>" + x[2] + "</a>"; }).join("") + "</div></div>";
     h += '<div class="note small">Also worth a look: post office savings (ask at the post office where the account was kept), unpaid <a href="/?type=job#check">final salary or gratuity</a> from an old employer, and money stuck in <a href="/?type=pay#check">failed UPI payments</a>.</div>';
     if (letters.length) {
       h += '<h3>Your letters</h3><p class="muted">Edit anything in square brackets. Nothing here leaves your device.</p><div class="tabs" role="tablist">' + letters.map(function (l, i) { return '<button type="button" class="tab' + (i ? "" : " on") + '" data-t="' + i + '">' + (i + 1) + ". " + esc(l[0].replace(/^To the /, "")) + "</button>"; }).join("") + "</div>" +
@@ -189,6 +201,7 @@
     $("mfPack").onclick = function () { if (out) drafts[cur] = out.value; if (pack(a, plans, letters.map(function (l, i) { return [l[0], drafts[i]]; }))) track("mf-pack"); };
     $("mfSave").onclick = function () { $("mfSaveNote").textContent = saveCase(a, plans) ? "Saved to My cases on this phone." : "Couldn't save (private browsing may block it)."; track("mf-save"); };
     $("mfIcs").onclick = function () { download("forgotten-money-follow-up.ics", ics(a)); track("mf-ics"); };
+    document.querySelectorAll("#mfResult .vpb").forEach(function (l) { l.addEventListener("click", function () { track("mf-to-vpb/" + l.getAttribute("data-h").replace(/\//g, "")); }); });
     document.querySelectorAll("#mfResult .go").forEach(function (l) { l.addEventListener("click", function () { track("mf-go/" + l.closest(".mf-plan").id); }); });
     track("mf-plan/" + a.who + "/" + a.assets.join("-"));
     $("mfResult").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -235,7 +248,7 @@
         "<table><tr><th>Found? (amount)</th><th>Reference no. (UDRN / policy / folio / SRN)</th><th>Claim sent on</th><th>Paid on</th></tr><tr><td></td><td></td><td></td><td></td></tr></table>";
     });
     letters.forEach(function (l) { h += "<h2>Letter: " + esc(l[0]) + "</h2><pre>" + esc(l[1]) + "</pre>"; });
-    h += "<p class='m'>Sources and the latest version of this plan: atkapaisa.com/forgotten-money/. AtkaPaisa is a free self-help tool, not a law firm or claims agent – you never need to pay anyone a share of your money to claim it.</p></body></html>";
+    h += "<p class='m'>Free tools for clean copies (files stay on your phone): visaphotobooth.com/passport-size-photo/, /watermark-id-copy/, /photos-to-pdf/, /sign-pdf/.</p><p class='m'>Sources and the latest version of this plan: atkapaisa.com/forgotten-money/. AtkaPaisa is a free self-help tool, not a law firm or claims agent – you never need to pay anyone a share of your money to claim it.</p></body></html>";
     w.document.write(h); w.document.close(); return true;
   }
 

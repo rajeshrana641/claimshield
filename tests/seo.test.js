@@ -47,7 +47,13 @@ test("recovery journey connects existing tools using fixed entry points", () => 
   }
   assert.ok(cases.includes('href="/reply-check/" data-goatcounter-click="cs-case-reply"'));
   assert.ok(reply.includes('href="/cases/" data-goatcounter-click="cs-reply-cases"'));
-  assert.doesNotMatch(cases,/visaphoto/i);
+  const links=[...cases.matchAll(/href="(https:\/\/visaphotobooth\.com\/[^"]+)"[^>]+data-goatcounter-click="cs-case-(?:evidence|compress)"/g)];
+  assert.equal(links.length,2);
+  for(const m of links){
+    const u=new URL(m[1].replaceAll("&amp;","&"));
+    assert.deepEqual([...u.searchParams.keys()],["utm_source","utm_medium","utm_campaign"]);
+    assert.equal(u.searchParams.get("utm_source"),"atkapaisa");
+  }
 });
 
 test("Hindi UPI guide has valid reciprocal language alternates and private public-only sharing", () => {
