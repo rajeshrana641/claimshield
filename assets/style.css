@@ -1,6 +1,6 @@
 [hidden]{display:none!important}
 #checker{counter-reset:st}.step{counter-increment:st}.step .num::before{content:counter(st)}
-:root{--ink:#14213d;--ink2:#3d4a63;--muted:#6b7488;--line:#e3e7ef;--bg:#f6f8fb;--card:#fff;--brand:#0f5c4c;--brand2:#12806a;--accent:#e8f5f1;--ok:#137a4b;--okbg:#e7f6ee;--no:#b3261e;--nobg:#fdecea;--info:#2a5bd7;--infobg:#eaf0fd;--warn:#8a5a00;--warnbg:#fff6e0;--r:14px}
+:root{--ink:#14213d;--ink2:#3d4a63;--muted:#5f687b;--line:#e3e7ef;--bg:#f6f8fb;--card:#fff;--brand:#0f5c4c;--brand2:#12806a;--accent:#e8f5f1;--ok:#137a4b;--okbg:#e7f6ee;--no:#b3261e;--nobg:#fdecea;--info:#2a5bd7;--infobg:#eaf0fd;--warn:#8a5a00;--warnbg:#fff6e0;--r:14px}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 body{margin:0;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;color:var(--ink);background:var(--bg)}
 a{color:var(--brand2)}a:hover{color:var(--brand)}
@@ -291,3 +291,9 @@ nav a{padding:8px 11px}}
 
 .cs-filed{list-style:none;padding:0;margin:8px 0;font-size:14.5px;color:var(--brand);font-weight:600}.cs-filed li{margin:3px 0}
 @media(max-width:340px){.article{overflow-wrap:anywhere}.article h1{font-size:26px}.article th,.article td{padding:6px;font-size:14px}}
+/* room for the parts scripts fill in, so the text below doesn't jump */
+#fcApp{min-height:333px}
+#quickEvidence:empty{min-height:70px}
+#casesList:empty{min-height:109px}
+@media(max-width:600px){#fcApp{min-height:393px}#casesList:empty{min-height:132px}}
+@media(max-width:385px){#fcApp{min-height:441px}#casesList:empty{min-height:155px}}

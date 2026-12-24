@@ -3,7 +3,7 @@
    Pages: network first, saved copy when offline. Scripts/styles: saved copy first (versioned).
    The text reader (OCR) and PDF reader are saved the first time they're used.
    A shared letter is kept in this browser's cache only until the checker reads it, then deleted. */
-const VERSION = '4105adc334';
+const VERSION = 'd5ce21dc64';
 const BASE = '/';
 const CORE = [
  "/reasons/iepf-shares-dividend-claim/",
@@ -56,10 +56,10 @@ const CORE = [
  "/privacy/",
  "/about/",
  "/",
- "/assets/style.css?v=7ec45a08",
+ "/assets/style.css?v=c41af397",
  "/assets/gc.js?v=50a65538",
  "/assets/referral.js?v=8f6a87d1",
- "/assets/app.js?v=99b52ace",
+ "/assets/app.js?v=32e37299",
  "/assets/wizard.js?v=235c9dc7",
  "/assets/policy.js?v=9bf9cedb",
  "/assets/data.js?v=68cbcf00",

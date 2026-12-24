@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24 — Pages no longer jump while loading
+- Homepage, /file-complaint/ and /cases/ hold the finished layout's space until the scripts run (index.html `.wzwait`, end of style.css). Problem cards now show at once. If wizard.js fails, the long form still appears after 2 seconds.
+- Layout shift, slow connection, 360 to 1366px: homepage 0.22-0.53 to under 0.01; /file-complaint/ 0.11-0.20 and /cases/ 0.05-0.11 to 0.003 or less. Google's "good" limit is 0.1.
+- Grey text darkened (#6b7488 to #5f687b) to pass the 4.5:1 contrast rule. Lined up the first problem card with the others.
+- Search content left alone: seven pages were rewritten on 23 Dec and need about 14 days. Baseline (28 days to 22 Dec): 2 clicks, 136 impressions, position 38.6.
+
 ## 2026-12-23 — 'Hospitalisation not required' page rebuilt
 - The page ranked around position 6 on 4 impressions with no clicks. Added a reply letter, doctor's certificate checklist, table by insurer wording and two reported commission orders (labelled as not binding). New title and description. Check position and clicks after 14 days.
 

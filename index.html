@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 28'%3E%3Cpath d='M13 1 2 5v8c0 7 4.7 12.2 11 14 6.3-1.8 11-7 11-14V5L13 1z' fill='%2312806a'/%3E%3C/svg%3E">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://gc.zgo.at 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://passportphotorr.goatcounter.com; img-src 'self' data: blob: https://passportphotorr.goatcounter.com; style-src 'self' 'unsafe-inline'; font-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"><meta name="referrer" content="no-referrer">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="/assets/style.css?v=7ec45a08"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "AtkaPaisa", "url": "https://atkapaisa.com/", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "INR"}}</script>
+<link rel="stylesheet" href="/assets/style.css?v=c41af397"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "AtkaPaisa", "url": "https://atkapaisa.com/", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "INR"}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://atkapaisa.com/#org", "name": "AtkaPaisa", "alternateName": "Atka Paisa", "url": "https://atkapaisa.com/", "logo": "https://atkapaisa.com/assets/icon-512.png", "description": "Free self-help tool for consumers in India to recover stuck money: rejected insurance claims, unpaid salary and gratuity, failed UPI refunds, loan papers and CIBIL errors.", "areaServed": "IN", "sameAs": ["https://www.linkedin.com/company/atkapaisa/", "https://www.youtube.com/@atkapaisa"]}, {"@type": "WebSite", "@id": "https://atkapaisa.com/#website", "name": "AtkaPaisa", "alternateName": "Atka Paisa", "url": "https://atkapaisa.com/", "inLanguage": "en-IN", "publisher": {"@id": "https://atkapaisa.com/#org"}}]}</script>
 <style>
 @media(max-width:820px){
@@ -44,19 +44,23 @@
 .top nav a{margin:0;padding:4px 2px;font-size:13px;white-space:normal;text-align:center;line-height:1.25}}
 @media(max-width:820px){a[data-goatcounter-click^="cs-case-"]{display:inline-flex;align-items:center;min-height:44px}}
 </style>
-<script defer src="/assets/data.js?v=68cbcf00"></script><script defer src="/assets/app.js?v=99b52ace"></script><script defer src="/assets/wizard.js?v=235c9dc7"></script><style>
+<script defer src="/assets/data.js?v=68cbcf00"></script><script defer src="/assets/app.js?v=32e37299"></script><script defer src="/assets/wizard.js?v=235c9dc7"></script><style>
 @supports selector(:has(*)){
-#checker:not(.wiz):not(.notype):not(:has(#reason option:nth-child(2))) > :not(h2):not(#check){display:none}
-#checker:not(.wiz):not(.notype):not(:has(#reason option:nth-child(2)))::after{content:"Loading the case checker… If this persists, refresh the page.";display:block;padding:12px 0}
+#checker:not(.wiz):is(.wzwait,:not(.notype):not(:has(#reason option:nth-child(2)))) > :not(h2):not(#check):not(.types){display:none}
+/* while scripts load: same space as the finished checker, so the page does not jump */
+#checker:not(.wiz):is(.wzwait,:not(.notype):not(:has(#reason option:nth-child(2)))){min-height:475px;margin-bottom:6px}
+#checker:not(.wiz):is(.wzwait,:not(.notype):not(:has(#reason option:nth-child(2)))) > .types{pointer-events:none;margin:0}
+#checker:not(.wiz):is(.wzwait,:not(.notype):not(:has(#reason option:nth-child(2))))::before{content:"Loading the case checker… If this persists, refresh the page.";display:block;box-sizing:border-box;height:91px;padding:12px 0;overflow:hidden}
+@media(max-width:520px){#checker:not(.wiz):is(.wzwait,:not(.notype):not(:has(#reason option:nth-child(2)))){min-height:467px}}
 }
 </style><style>
 main>.wrap>.layout:first-child{margin-top:16px;grid-template-columns:minmax(0,1fr);max-width:820px;margin-inline:auto;gap:12px}
 .layout>.side{position:static}
 #checker>h2{display:none}
 #checker .choices.types{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-#checker .choices.types label{font-size:15px;min-width:0;min-height:90px;line-height:1.25;padding:10px 4px;overflow-wrap:anywhere}
+#checker .choices.types label{margin:0!important;font-size:15px;min-width:0;min-height:90px;line-height:1.25;padding:10px 4px;overflow-wrap:anywhere}
 #checker.wiz{min-height:0;margin-bottom:6px}
-@media(max-width:600px){#checker.wiz .choices.types label{flex-direction:column;gap:6px;justify-content:center;align-items:center;text-align:center;line-height:1.25}#checker.wiz .choices.types label span{max-width:100%;font-size:13px}#checker.wiz .choices.types label .ti{font-size:22px}}
+@media(max-width:600px){#checker .choices.types label{flex-direction:column;gap:6px;justify-content:center;align-items:center;text-align:center;line-height:1.25}#checker .choices.types label span{max-width:100%;font-size:13px}#checker .choices.types label .ti{font-size:22px}}
 #checker.wiz .wz-nav:has(#wzBack[hidden]):has(#wzGo[hidden]){display:none}
 nav.case-tools{display:flex;flex-wrap:wrap;justify-content:center;gap:0 6px;margin:0;padding:0;overflow:visible}
 nav.case-tools a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;white-space:normal;text-align:center;color:#0f5c4c;background:transparent;margin:0;padding:6px 9px;font-weight:600;text-decoration:underline;text-underline-offset:3px;border-radius:8px}

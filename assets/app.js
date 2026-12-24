@@ -1533,5 +1533,10 @@
   }
 
   window.AtkaPaisa = { claimPack: claimPack, sendTo: sendTo, mailHref: mailHref, evaluate: evaluate, validate: validate, letters: letters, timeline: timeline, collect: collect, contactsFor: contactsFor, contactBox: contactBox };
+  /* homepage: keep the loading layout until wizard.js takes over (index.html styles .wzwait), or show the long form if it never does */
+  if (document.querySelector('script[src*="/wizard.js"]') && $("checker")) {
+    $("checker").classList.add("wzwait");
+    setTimeout(function () { $("checker").classList.remove("wzwait"); }, 2000);
+  }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
