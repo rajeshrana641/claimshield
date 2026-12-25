@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-25 — Tell us in your own words
+- Homepage box that understands English, Hinglish and Hindi, with small typos, and opens the right screen. Nothing typed is sent; only the chosen route is counted (cs-find/<route>, cs-find-none).
+- A known problem now skips the letter screen, and the problem list where possible (`go=1`). Back still reaches both.
+- Fraud always goes to 1930 and cybercrime.gov.in only, because the failed-payment rules don't apply. "Create evidence ZIP" is now "Pack my proof".
+
 ## 2026-12-25 — Reach a human (shopping and food app chatbots)
 - New /reach-a-human/ for Swiggy, Zomato, Amazon, Flipkart and Meesho: three chat messages (each firmer), an email to the company's Grievance Officer with 48-hour and one-month reminders, and the National Consumer Helpline last.
 - Contacts were read on each company's own domain on 25 Dec 2026. Zomato, Amazon and Meesho block automated page reads, so theirs come from the text search engines show for those pages. Swiggy and Flipkart were read directly.

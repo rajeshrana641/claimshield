@@ -92,6 +92,7 @@
     var L = live();
     if (!u || L.indexOf(u) < 0) u = L[0];
     cur = u; lastDir = dir || 0; msg.textContent = "";
+    document.body.classList.toggle("wz-flow", !u.type);
     units.forEach(function (x) { x.el.classList.toggle("wz-on", x === u); x.el.classList.remove("wz-in", "wz-back"); });
     if (dir) { void u.el.offsetWidth; u.el.classList.add("wz-in"); if (dir < 0) u.el.classList.add("wz-back"); }
     var i = L.indexOf(u), n = L.length, last = i === n - 1;
@@ -155,7 +156,7 @@
   }
   function sync() {
     var res = !$("result").hidden;
-    ck.classList.toggle("wz-done", res);
+    ck.classList.toggle("wz-done", res); if (res) document.body.classList.add("wz-flow");
     if (res) done();
   }
   new MutationObserver(sync).observe($("result"), { attributes: true, attributeFilter: ["hidden"], childList: true });
@@ -206,7 +207,13 @@
 
   /* start: on the type picker, or one step in when the type is already known (link from a guide, restored case, shared text) */
   var L0 = live();
-  show(typeChosen() ? (L0[1] || L0[0]) : L0[0], 0);
+  var first = typeChosen() ? (L0[1] || L0[0]) : L0[0];
+  /* From "Tell us in your own words": the problem is known, so skip the letter, and the problem list if nothing else is on that screen. Back still reaches both. */
+  if (typeChosen() && /[?&]go=1(&|$)/.test(location.search)) {
+    var rest = L0.filter(function (u) { return !u.type && !u.el.hasAttribute("data-next") && !(u.el.querySelector("#reason") && $("reason").value && controls(u).length === 1); });
+    first = rest[0] || first;
+  }
+  show(first, 0);
   sync();
   window.AtkaPaisaWizard = { units: units, live: live, show: show, move: move, current: function () { return cur; } };
   }
