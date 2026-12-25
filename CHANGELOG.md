@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-25 — Reach a human (shopping and food app chatbots)
+- New /reach-a-human/ for Swiggy, Zomato, Amazon, Flipkart and Meesho: three chat messages (each firmer), an email to the company's Grievance Officer with 48-hour and one-month reminders, and the National Consumer Helpline last.
+- Contacts were read on each company's own domain on 25 Dec 2026. Zomato, Amazon and Meesho block automated page reads, so theirs come from the text search engines show for those pages. Swiggy and Flipkart were read directly.
+- Counted: cs-human-app, -copy, -again, -email, -sent, -helpline. Typed text is never sent. Review on 31 Jan 2027: stop work if fewer than 20 people have copied a message or email.
+
 ## 2026-12-24 — Pages no longer jump while loading
 - Homepage, /file-complaint/ and /cases/ hold the finished layout's space until the scripts run (index.html `.wzwait`, end of style.css). Problem cards now show at once. If wizard.js fails, the long form still appears after 2 seconds.
 - Layout shift, slow connection, 360 to 1366px: homepage 0.22-0.53 to under 0.01; /file-complaint/ 0.11-0.20 and /cases/ 0.05-0.11 to 0.003 or less. Google's "good" limit is 0.1.

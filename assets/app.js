@@ -1502,7 +1502,7 @@
     $("cs-x").onclick = function () { try { localStorage.setItem("cs-noinstall", "1"); } catch (e) {} b.remove(); };
   }
   function wipe() {
-    try { localStorage.removeItem(KEY); localStorage.removeItem(CASES); localStorage.removeItem("atkapaisa-filing"); } catch (e) {}
+    try { localStorage.removeItem(KEY); localStorage.removeItem(CASES); localStorage.removeItem("atkapaisa-filing"); localStorage.removeItem("atkapaisa-human"); } catch (e) {}
     if (window.caches) caches.delete("cs-share");
     document.querySelectorAll("#checker input, #checker textarea").forEach(function (e) { if (e.type === "radio") e.checked = false; else if (e.type !== "file") e.value = ""; else e.value = null; });
     $("result").hidden = true; $("resumeNote").hidden = true; $("outcome").hidden = true;
