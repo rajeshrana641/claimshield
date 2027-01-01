@@ -1,5 +1,12 @@
 # Changelog
 
+## 2027-01-01 — Titles and links matched to real searches (Search Console, 1–28 Dec)
+- New titles, descriptions and h1 on five pages that were not changed on 23 Dec: PF claim rejected (now says EPF), bank account/FD after death, flight compensation, late intimation, gold loan.
+- /guides/ was showing for "Annexure VI-A" searches instead of the Ombudsman guide. Its stray paragraph is gone and the link to the guide now carries those words.
+- Homepage: first links to the gold loan and bank-account-after-death guides.
+- No rule, amount or calculation changed. Pages rewritten on 23 Dec left alone until their review.
+- Baseline (28 days to 28 Dec): PF rejected queries position 76-83; bank account after death 9 impressions at 61; flight 18 at 24.5; late intimation 13 at 20.5; gold loan 17 at 26.8; /guides/ 48 at 66.7. Review 29 Jan 2027.
+
 ## 2026-12-25 — Tell us in your own words
 - Homepage box that understands English, Hinglish and Hindi, with small typos, and opens the right screen. Nothing typed is sent; only the chosen route is counted (cs-find/<route>, cs-find-none).
 - A known problem now skips the letter screen, and the problem list where possible (`go=1`). Back still reaches both.
