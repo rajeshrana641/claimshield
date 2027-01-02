@@ -51,4 +51,4 @@ form.oninput=calc;form.onreset=()=>setTimeout(calc,0)
 form.onsubmit=e=>{e.preventDefault();let r=calc();if(!r)return;if(!r.name){$('note').textContent='Add a product name.';return}
 if(save([r,...data.filter(x=>x.name.toLowerCase()!==r.name.toLowerCase())])){$('note').textContent='Saved on this device.';window.goatcounter?.count?.({path:'deal-save',event:true})}}
 $('demo').onclick=()=>fill(['Example headphones',2000,2100,150,'','','',2100]);render()
-</script><script data-goatcounter="https://passportphotorr.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></html>
+</script><script src="/assets/gc.js?v=f6af6686"></script></html>
