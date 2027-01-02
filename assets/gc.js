@@ -8,9 +8,11 @@
     testing = testing || sessionStorage.getItem('analytics-test') === '1';
   } catch (_) {}
   if (testing || !/^(www\.)?atkapaisa\.com$/i.test(location.hostname)) {
+    gc.path = function () { return null; };
     return;
   }
   gc.path = function (p) { return 'atkapaisa.com' + p; };
+  if (typeof document === "undefined") return;
   var script = document.createElement('script');
   script.async = true;
   script.setAttribute('data-goatcounter','https://atkapaisa.goatcounter.com/count');
